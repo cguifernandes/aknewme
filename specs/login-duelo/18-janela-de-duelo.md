@@ -41,6 +41,20 @@ Fontes: textos e prazo do Produto; layout da UI/UX (copiado abaixo, a partir da 
 - D5. Remover o amigo solta a trava e o convite aberto some para os dois.
 - D6. `tsc` e `npm test` passam (Dev). QA: computador e celular, todos os estados, segurança das rotas de convite.
 
+## E. Ajustes do dono depois do teste na staging (28/11)
+
+1. **"?" ao lado do "Fechar"**, igual ao da janela de desafiar do fim de jogo (`DuelHelp`, mesmo tamanho do `CloseButton`). O "Como funciona" (os 3 passos e a linha do "Copiar link") sai do bloco lavanda fixo e passa a abrir pelo "?", no balão do `DuelHelp`. A janela abre direto nos cartões dos modos.
+2. **Ícones iguais aos da home** (no lugar dos emojis 🎭/🎵/🔎 do `MODE_ICON`), em miniatura, no lugar do círculo `size-10`:
+   - Emoji: a fileira de emojis da prévia da home (🦊 🍥), 2 emojis pequenos lado a lado;
+   - Opening: o círculo `bg-grape` com o `faPlay` branco, igual ao da home;
+   - Pistas: o leque de cartas da home em miniatura (2 cartinhas `bg-grape` inclinadas, sem texto).
+   Tudo `aria-hidden`. Se uma miniatura não ficar legível em 40 px, avisar nas evidências em vez de inventar outro ícone.
+3. **Janela mais larga**: de `30rem` para `36rem` (`w-[min(36rem,calc(100%-2rem))]`). No computador, "Duelo enviado · até meia-noite" cabe em uma linha ao lado do "Copiar link". No celular os botões continuam empilhados em largura total, também sem quebrar.
+
+- E1. "?" ao lado do "X" abre e fecha o "Como funciona" (clique, Esc, teclado), sem o bloco fixo na janela.
+- E2. Os três cartões com as miniaturas dos desenhos da home.
+- E3. "Duelo enviado · até meia-noite" em uma linha em 1280 e em 375.
+
 ---
 
 # Spec de UI: janela "Duelar" (lista de amigos)
@@ -163,3 +177,14 @@ Só tokens de `globals.css`, sem hex:
 - **D3 (deslogado na hora):** o convite fica no banco até a meia-noite; ao entrar no mesmo dia, ele aparece no cartão "Desafios" e na bolinha do Amigos (o toast ao entrar ficou fora, como decidido).
 - Sem migração.
 - **Checagens:** `npx tsc --noEmit` sem erros; `npm test` passa (check-replay 35, check-streak, check-catalog 5, check-hl 7, check-handle 6, check-pagination, check-live 2, check-races 3, check-invite 4). Sem build, navegador e prints: A1–A6 e D1–D5 na tela ficam para o QA.
+
+### Evidências da seção E (28/11)
+
+- **"?" ao lado do "Fechar" (`ChallengeDialog.tsx`):** o `DuelHelp` do fim de jogo, mesmo tamanho do `CloseButton`, agora recebe os passos e a linha final por props (`steps`, `foot`). A janela passa os 3 passos e a linha do "Copiar link"; o fim de jogo segue com o passo a passo dele. Abre com o mouse em cima, com o foco ou com o toque; fecha ao sair, com um 2º clique no "?" e com Esc (o Esc fecha só o balão, não a janela). Saiu o bloco lavanda fixo: a janela abre direto nos cartões.
+- **Miniaturas (`ChallengeModes.tsx`, `ModeMini`)**, 40 px e `aria-hidden`: Emoji = 🦊🍥 lado a lado (`text-lg`); Opening = círculo `bg-grape` com o `faPlay` branco; Pistas = 2 cartinhas `bg-grape` inclinadas (a da frente com contorno branco para separar as duas). Valem também no "Chamar pro duelo", que usa a mesma lista. Sem teste no navegador, não dá para garantir que as três ficam legíveis em 40 px; a do Pistas (cartinhas de 18×24 px) é a mais arriscada: QA confere.
+- **Largura:** 36rem (`w-[min(36rem,calc(100%-2rem))]`). No celular, a 16 px, "Duelo enviado · até meia-noite" com o check não cabe em 375 px (conta: ~274 px de conteúdo para ~235 px). Para ficar em uma linha sem baixar o tamanho: no celular, o espaço interno da janela vai a `p-4`, o do cartão a `p-3` e o do botão a `px-3`, o check desse estado some (`max-sm:hidden`), e o texto tem `whitespace-nowrap` + `truncate` por segurança (no computador, tudo como antes, com o check). Pela conta, cabe com pouca folga: QA mede em 375.
+- **Checagens:** `npx tsc --noEmit` sem erros; `npm test` passa (9 suítes, com check-invite). Sem build, navegador e prints: E1–E3 ficam para o QA.
+- **Botões de volta ao padrão da 08 (28/11, a pedido do dono):** "Jogue agora", "Desafiar no …"/"Enviar duelo" (`ChallengeButton size="sm"`) e o `FriendChallengeButton` voltaram a 44 px (`min-h-11`), 14 px e `px-4`, todos iguais. O ✓ do "Duelo enviado" aparece também no celular e saiu o `px-3` só do celular. Janela (`p-4` no celular) e cartão (`p-3`) ficam com o espaço menor, porque a 14 px a conta dá ~269 px para ~267 com o espaço anterior e ~283 com o atual. O `truncate` segue de segurança. QA mede em 375.
+- **"?" por estado e em grape (28/11, a pedido do dono):** o `DuelHelp` (janela "Duelo de hoje" e janela de desafiar do fim de jogo) não abre mais pelo foco: o foco automático do `showModal` no "?" deixa o balão fechado. Abre com o mouse em cima (só mouse) e abre/fecha por estado com clique, toque e Enter/Espaço (`aria-expanded`, `aria-controls`). Esc fecha só o balão (com o balão fechado, o Esc segue fechando a janela) e clique fora fecha. Cor: "?" aberto e balão em `grape` no lugar de `ink`. Contraste: branco sobre grape 8,0:1, lavender do rodapé sobre grape 5,5:1, número ink sobre a bolinha lime 12,8:1 (a bolinha contra o grape: 6,4:1).
+- **Prazo no "?" (28/11, a pedido do dono):** o botão enviado fica só "Duelo enviado" com o ✓ (computador e celular). O prazo foi para o passo 2 do "?": "Enviar duelo avisa seu amigo, que tem até meia-noite para jogar o mesmo desafio e superar você." O cartão "Desafios" de quem recebe segue com "até meia-noite". Com o texto curto, a janela volta a `p-6` e o cartão a `p-4` no celular: a 14 px, "Duelo enviado" com o ✓ ocupa ~154 px para ~259 em 375. O `truncate` fica de segurança.
+- **D5, remover amigo encerra os convites (28/11):** em `closeInvitesBetween` (`src/lib/duelChallenges.ts`), faltavam as aspas em `'duel_challenge'`. A consulta falhava e o erro era engolido, então remover um amigo não encerrava nada. Corrigido, e a falha agora vai para o log com o código (`[duel] close invites`), como nas outras consultas. Procurei o mesmo problema nas outras consultas de `src/` (`type`/`role`/`status` sem aspas): não há outro. Teste no teste-login com o `removeFriend` de verdade: duelo_bia (Emoji enviado, não aceito) → o convite some e a trava `duelinv:…` sai do Redis; duelo_caio → sai o Opening em aberto e fica o Emoji já aceito (só os não aceitos encerram); duelo_hugo (2 convites recebidos) → somem os dois. Depois, seed remontado (`scripts/seed-duel-states.mjs`).

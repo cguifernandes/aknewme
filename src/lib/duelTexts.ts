@@ -14,7 +14,7 @@ export const DUEL_TEXT = {
   howToTitle: "Como funciona",
   howTo: [
     "Jogue o modo antes: o duelo usa o seu resultado de hoje.",
-    "Enviar duelo avisa seu amigo, que joga o mesmo desafio para superar você.",
+    "Enviar duelo avisa seu amigo, que tem até meia-noite para jogar o mesmo desafio e superar você.",
     "O placar aparece em Duelos quando os dois terminarem.",
   ],
   howToFoot: "Prefere mandar por fora? Copiar link envia o mesmo duelo por outro app, sem aviso na conta dele.",
@@ -24,12 +24,30 @@ export const DUEL_TEXT = {
   playNowMode: (mode: string) => `Jogue agora no ${mode}`,
   /** botão do modo jogado na janela: manda a notificação */
   send: "Enviar duelo",
-  /** depois de enviar: o convite vale até a meia-noite do dia do desafio (Brasília) */
-  sent: "Duelo enviado · até meia-noite",
+  /** depois de enviar (o convite vale até a meia-noite de Brasília: o prazo fica no "?", howTo[1]) */
+  sent: "Duelo enviado",
   /** o amigo abriu pelo "Jogar" no prazo: não dá para mandar de novo naquele modo no dia */
   accepted: "Duelo aceito",
   /** o amigo já terminou aquele modo: abre a janela Duelos no rival */
   seeScoreMode: "Ver placar",
+  /** cartões da janela (spec 19): rótulos de leitor de tela com o modo */
+  sentModeLabel: (mode: string) => `Duelo enviado no ${mode}`,
+  acceptedModeLabel: (mode: string) => `Duelo aceito no ${mode}`,
+  seeScoreModeLabel: (mode: string) => `Ver placar do ${mode}`,
+  /** linha de estado do cartão (spec 19, seção 2): convite primeiro, depois o resultado */
+  stateSent: "Duelo enviado · esperando",
+  stateAccepted: "Aceitou · jogando",
+  stateAnswered: "Amigo terminou",
+  stateNotPlayed: "Ainda não jogou hoje",
+  stateLost: "Não foi dessa vez",
+  stateEmoji: (points: number) => `Você fez ${points}/5`,
+  stateOpening: (seconds: number) => `Você acertou em ${seconds}s`,
+  stateRescue: "Você acertou com resgate",
+  stateClues: (n: number) => `Você acertou com ${n} ${n === 1 ? "pista" : "pistas"}`,
+  /** embaixo do "Jogue agora": o duelo só sai depois de jogar */
+  unlocksLater: "o duelo libera depois",
+  copyLink: "Copiar link",
+  linkCopied: "Link copiado!",
   /** cartão no topo de /friends com os convites (uma linha por pessoa) e as respostas */
   noticesTitle: "Desafios",
   /** linha de quem desafiou: um modo ("no Emoji #202") ou vários ("em 2 modos") */

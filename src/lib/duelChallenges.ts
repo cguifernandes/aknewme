@@ -237,11 +237,14 @@ export async function notifyAnswered(me: string, duelId: string) {
  */
 export async function closeInvitesBetween(a: string, b: string) {
   const open = await rows<{ actor_id: string; user_id: string; mode: GameMode; day: number }>(
-    `DELETE FROM notifications WHERE type = duel_challenge AND accepted_at IS NULL
+    `DELETE FROM notifications WHERE type = 'duel_challenge' AND accepted_at IS NULL
        AND ((user_id = $1 AND actor_id = $2) OR (user_id = $2 AND actor_id = $1))
      RETURNING actor_id, user_id, mode, day`,
     [a, b],
-  ).catch(() => []);
+  ).catch((e) => {
+    console.error("[duel] close invites", (e as { code?: string })?.code ?? (e as Error)?.name);
+    return [];
+  });
   const r = await kv();
   for (const o of open) await r?.del(lockKey(o.actor_id, o.user_id, o.mode, o.day)).catch(() => {});
 }

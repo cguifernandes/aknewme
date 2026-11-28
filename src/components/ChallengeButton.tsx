@@ -39,7 +39,7 @@ const TONE = {
 };
 
 /** Tamanho do botão: "md" (fim de jogo e outros usos) ou "sm" (lista de modos do desafio: 48 px e 16 px, como o "Jogue agora", spec 18) */
-const SIZE = { md: "py-3", sm: "min-h-12 py-2.5 text-base" };
+const SIZE = { md: "py-3", sm: "min-h-11 py-2.5 text-sm" };
 
 export default function ChallengeButton({
   mode,

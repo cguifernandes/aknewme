@@ -2,26 +2,38 @@
 
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/account";
 import { CHALLENGE_VERB, DUEL_TEXT } from "@/lib/duelTexts";
 import {
   getDailyResult,
-  MODE_ICON,
   MODE_LABEL,
   MODE_PATH,
+  OPENING_STAGES,
   playDay,
   type DailyResult,
   type GameMode,
 } from "@/lib/game";
-import FriendChallengeButton, { type Invite } from "./account/FriendChallengeButton";
+import { RESCUE_SCORE } from "@/lib/stats";
+import FriendChallengeButton, { CARD_FOCUS, CARD_FOOT, CARD_MAIN, type Invite } from "./account/FriendChallengeButton";
 import Skeleton from "./Skeleton";
 import { LIME_DARKEN } from "./buttons";
 import ChallengeButton from "./ChallengeButton";
 import { Icon } from "./icons";
+import { KANA } from "./ModeCard";
 import { splitGrid } from "./ResultTiles";
+import { CardKana } from "./Watermark";
 
 const MODES = Object.keys(MODE_LABEL) as GameMode[];
+
+/** Linha de estado do cartão pelo resultado do modo (spec 19, seção 2); o convite, quando há, vem antes (FriendChallengeButton) */
+export function resultLine(mode: GameMode, r: Pick<DailyResult, "won" | "score" | "grid">): string {
+  if (mode === "emoji") return DUEL_TEXT.stateEmoji(r.score ?? 0); // Emoji não tem derrota: sempre os pontos
+  if (!r.won || r.score == null) return DUEL_TEXT.stateLost;
+  if (mode === "opening") return r.score === RESCUE_SCORE ? DUEL_TEXT.stateRescue : DUEL_TEXT.stateOpening(OPENING_STAGES[r.score - 1]);
+  return DUEL_TEXT.stateClues(splitGrid(r.grid, r.won).tried);
+}
+
 /** Com convite esperando, de quanto em quanto confere se o amigo aceitou */
 const POLL_MS = 4000;
 const FOCUS =
@@ -32,8 +44,10 @@ const FOCUS =
  * de jogo (ChallengeButton: com conta, "como <nome> ✏️" e já copia o link; sem conta, pede o apelido do jeito dele);
  * modo não jogado mostra "Jogue agora" (lime) e leva para jogar; o desafio sai no fim do jogo. Usado na janela de Desafiar da tela de Amigos
  * (ChallengeDialog) e no "Chamar pro duelo" da janela Duelos (DuelInvite).
- * Com `friend` (a janela aberta de um amigo da lista), o modo jogado vira "Desafiar <nome>" e manda o desafio como
- * notificação (FriendChallengeButton, 15-desafio-por-notificacao.md); sem amigo, continua copiando o link.
+ * Com `friend` (a janela "Duelo de hoje" de um amigo da lista), os cartões são grape, lado a lado a partir de md
+ * (specs/login-duelo/19-cartoes-do-duelo.md): nome grande, linha de estado (resultLine/convite), botão de 48 px e
+ * "Copiar link" ou "o duelo libera depois" embaixo, com o kana da ModeCard no canto. O modo jogado manda o duelo como
+ * notificação (FriendChallengeButton, 15-desafio-por-notificacao.md); sem amigo, a lista de sempre, copiando o link.
  */
 export default function ChallengeModes({
   className = "",
@@ -56,6 +70,7 @@ export default function ChallengeModes({
   const [sentFailed, setSentFailed] = useState(false);
   /** quando veio a última resposta (os "remaining" contam a partir daí) */
   const fetchedAt = useRef(0);
+  const uid = useId();
   useEffect(
     () => setDone(Object.fromEntries(MODES.map((m) => [m, getDailyResult(m)]))),
     [],
@@ -119,52 +134,23 @@ export default function ChallengeModes({
 
   if (!done) return null;
 
-  return (
-    <div className={className}>
-      <ul className="grid gap-3">
+  // sem amigo ("Chamar pro duelo" da janela Duelos): a lista de sempre, com o botão do fim de jogo
+  if (!friend)
+    return (
+      <ul className={`grid gap-3 ${className}`}>
         {MODES.map((m) => {
           const r = done[m];
           const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
           return (
             <li key={m} className="rounded-2xl border-2 border-track p-4">
-              <p className="mb-2 flex items-baseline justify-between gap-2">
-                <span className="flex items-center gap-2.5 font-display text-lg font-extrabold text-ink">
-                  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-2xl">
-                    {MODE_ICON[m]}
-                  </span>
-                  {MODE_LABEL[m]}
-                </span>
-              </p>
-              {r && tiles.length > 0 && friend && sent === null ? (
-                // o estado ainda não chegou: o lugar dos dois botões (mesma altura e largura), sem "Enviar duelo" falso
-                <div role="status" aria-label="Carregando" className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                  <Skeleton className="h-12" />
-                  <Skeleton className="h-12 sm:w-36" />
-                </div>
-              ) : r && tiles.length > 0 && friend ? (
-                <FriendChallengeButton
-                  friend={friend}
-                  mode={m}
-                  tiles={tiles}
-                  won={r.won}
-                  invite={sent!.find((s) => s.mode === m)}
-                  onPending={(sec) => setWaitUntil(Date.now() + sec * 1000)}
-                />
-              ) : r && tiles.length > 0 ? (
-                <ChallengeButton
-                  mode={m}
-                  won={r.won}
-                  tiles={tiles}
-                  label={`${CHALLENGE_VERB} no ${MODE_LABEL[m]}`}
-                  tone="grape"
-                  size="sm"
-                />
+              <p className="mb-2 font-display text-lg font-extrabold text-ink">{MODE_LABEL[m]}</p>
+              {r && tiles.length > 0 ? (
+                <ChallengeButton mode={m} won={r.won} tiles={tiles} label={`${CHALLENGE_VERB} no ${MODE_LABEL[m]}`} tone="grape" size="sm" />
               ) : (
                 <Link
                   href={MODE_PATH[m]}
-                  // não jogado: o lime que escurece (LIME_DARKEN); o desafio sai no fim do jogo
                   aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}
-                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full py-2.5 text-base font-bold ${LIME_DARKEN} ${FOCUS}`}
+                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold ${LIME_DARKEN} ${FOCUS}`}
                 >
                   Jogue agora <Icon icon={faArrowRight} className="text-xs" />
                 </Link>
@@ -173,10 +159,78 @@ export default function ChallengeModes({
           );
         })}
       </ul>
+    );
+
+  // com amigo (janela "Duelo de hoje", specs/login-duelo/19-cartoes-do-duelo.md): cartões grape, 3 colunas a partir de md
+  return (
+    <div className={className}>
+      <ul className="grid gap-3 md:grid-cols-3">
+        {MODES.map((m) => {
+          const r = done[m];
+          const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
+          const nameId = `${uid}-${m}-name`;
+          const stateId = `${uid}-${m}-state`;
+          return (
+            <li key={m} className="flex">
+              <section
+                aria-labelledby={nameId}
+                aria-describedby={stateId}
+                className="relative isolate flex w-full flex-col overflow-hidden rounded-3xl bg-grape p-4 text-white shadow-pop"
+              >
+                <CardKana text={KANA[m]} />
+                <h3 id={nameId} className="font-display text-2xl leading-tight font-extrabold text-white">
+                  {MODE_LABEL[m]}
+                </h3>
+                {r && tiles.length > 0 && sent === null ? (
+                  // o estado ainda não chegou: a linha, o botão e o link no lugar, sem "Enviar duelo" falso
+                  <div role="status" aria-label="Carregando" className="flex flex-1 flex-col">
+                    <span id={stateId} className="mt-1 flex min-h-[2lh] items-start text-sm">
+                      <Skeleton className="mt-1 h-3.5 w-3/4 opacity-30" />
+                    </span>
+                    <div className="mt-auto pt-4">
+                      <Skeleton className="h-12 opacity-30" />
+                      <span className={CARD_FOOT}>
+                        <Skeleton className="h-3.5 w-24 opacity-30" />
+                      </span>
+                    </div>
+                  </div>
+                ) : r && tiles.length > 0 ? (
+                  <FriendChallengeButton
+                    friend={friend}
+                    mode={m}
+                    tiles={tiles}
+                    won={r.won}
+                    invite={sent!.find((s) => s.mode === m)}
+                    stateId={stateId}
+                    resultLine={resultLine(m, r)}
+                    onPending={(sec) => setWaitUntil(Date.now() + sec * 1000)}
+                  />
+                ) : (
+                  <>
+                    <p id={stateId} className="mt-1 min-h-[2lh] text-sm text-lavender">
+                      {DUEL_TEXT.stateNotPlayed}
+                    </p>
+                    <div className="mt-auto pt-4">
+                      <Link
+                        href={MODE_PATH[m]}
+                        // não jogado: o lime que escurece (LIME_DARKEN); o duelo sai depois de jogar
+                        aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}
+                        className={`${CARD_MAIN} grid-flow-col gap-2 ${LIME_DARKEN} ${CARD_FOCUS}`}
+                      >
+                        Jogue agora <Icon icon={faArrowRight} className="text-xs" />
+                      </Link>
+                      <p className={`${CARD_FOOT} text-lavender`}>{DUEL_TEXT.unlocksLater}</p>
+                    </div>
+                  </>
+                )}
+              </section>
+            </li>
+          );
+        })}
+      </ul>
       {sentFailed && (
         <p role="status" className="mt-3 text-xs text-muted">
-          Não deu para conferir os desafios que você já mandou hoje. Se mandar
-          de novo, o site avisa.
+          Não deu para conferir os desafios que você já mandou hoje. Se mandar de novo, o site avisa.
         </p>
       )}
     </div>

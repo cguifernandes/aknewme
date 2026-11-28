@@ -18,7 +18,7 @@ function caption(mode: GameMode, r: DailyResult, tried: number): string {
 }
 
 /** Nome do modo em japonês, em marca d'água no card (como nos cards de "Mais jogos"). */
-const KANA: Record<GameMode, string> = { emoji: "絵文字", opening: "主題歌", pistas: "ヒント" };
+export const KANA: Record<GameMode, string> = { emoji: "絵文字", opening: "主題歌", pistas: "ヒント" };
 
 /** Card de um modo na Home. Jogado hoje, a prévia dá lugar ao resultado: imagem do anime, título, quadradinhos e pontos. */
 export default function ModeCard({
