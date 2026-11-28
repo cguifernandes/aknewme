@@ -66,7 +66,7 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
               aria-pressed={chosen}
               onClick={() => vote({ level: l.id })}
               className={`rounded-xl border-2 px-1 py-2 text-center ${FOCUS} ${
-                chosen ? `${l.on} animate-pop` : voted ? "border-track opacity-50" : "border-track bg-white sweep-track"
+                chosen ? `${l.on} animate-pop disabled-full` : voted ? "border-track" : "border-track bg-white sweep-track"
               }`}
             >
               <span className="block text-sm font-bold text-ink">{l.label}</span>
@@ -91,7 +91,7 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
               aria-pressed={chosen}
               onClick={() => vote({ like: o.like })}
               className={`rounded-full border-2 px-3.5 py-1 ${FOCUS} ${
-                chosen ? "animate-pop border-grape bg-grape text-white" : answered ? "border-track bg-white text-ink opacity-50" : "border-track bg-white text-ink sweep-track"
+                chosen ? "animate-pop border-grape bg-grape text-white disabled-full" : answered ? "border-track bg-white text-ink" : "border-track bg-white text-ink sweep-track"
               }`}
             >
               {o.label}

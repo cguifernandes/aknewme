@@ -7,7 +7,7 @@ import { Spinner } from "./ui";
 import { HANDLE_MAX, useHandleCheck } from "./useHandleCheck";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
-const SAVE = `flex min-h-8 items-center gap-1.5 rounded-full bg-lime px-3 text-xs font-bold text-ink sweep-lime-deep disabled:opacity-60 ${FOCUS}`;
+const SAVE = `flex min-h-8 items-center gap-1.5 rounded-full bg-lime px-3 text-xs font-bold text-ink sweep-lime-deep ${FOCUS}`;
 
 /**
  * Trocar o @ no mesmo lugar do cartão grape da janela Meu perfil (specs/login-duelo/09-menu-perfil.md): o "@nome" vira
@@ -98,7 +98,7 @@ export default function InlineHandle({
             <button type="submit" autoFocus disabled={saving} aria-busy={saving} className={SAVE}>
               {saving && <Spinner />} Trocar
             </button>
-            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className={`min-h-8 rounded-full border-2 border-white/60 px-3 text-xs font-bold text-white transition-colors hover:bg-white/10 ${FOCUS}`}>
+            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className={`min-h-8 rounded-full border-2 border-white/60 px-3 text-xs font-bold text-white transition-colors not-disabled:hover:bg-white/10 ${FOCUS}`}>
               Voltar
             </button>
           </div>

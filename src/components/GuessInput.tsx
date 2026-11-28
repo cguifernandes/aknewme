@@ -124,7 +124,7 @@ export default function GuessInput({
             spellCheck={false}
             maxLength={80}
             enterKeyHint="send"
-            className="h-14 w-full rounded-full bg-white px-6 font-medium text-ink ring-1 ring-grape/20 placeholder:text-muted/60 focus:outline-2 focus:outline-offset-2 focus:outline-grape disabled:opacity-60"
+            className="h-14 w-full rounded-full bg-white px-6 font-medium text-ink ring-1 ring-grape/20 placeholder:text-muted/60 focus:outline-2 focus:outline-offset-2 focus:outline-grape"
             onChange={(e) => {
               setValue(e.target.value);
               setOpen(true);
@@ -192,7 +192,9 @@ function Suggestion({ anime, active, done, plain, onPick }: { anime: Anime; acti
       <button
         type="button"
         tabIndex={-1}
-        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${done ? "cursor-default opacity-50" : active ? "bg-track" : "hover:bg-track"}`}
+        // "Já chutou": desativado pela regra global (60% e cursor de bloqueado, specs/visual/08); o clique só mostra o aviso
+        aria-disabled={done || undefined}
+        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${done ? "" : active ? "bg-track" : "hover:bg-track"}`}
         onMouseDown={(e) => {
           e.preventDefault();
           onPick();

@@ -2,12 +2,10 @@
 
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { MODE_NAME } from "@/lib/account";
-import { clock, DUEL_TEXT } from "@/lib/duelTexts";
+import { DUEL_TEXT } from "@/lib/duelTexts";
 import {
   playedHere,
-  inviteMsLeft,
   notificationText,
   type NotificationItem,
 } from "@/lib/notify";
@@ -41,14 +39,6 @@ export default function DuelNotices() {
   const invites = items.filter(
     (n) => n.type === "duel_challenge" && n.duel?.href,
   );
-  // o "expira em" conta a cada segundo enquanto há convite
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!invites.length) return;
-    const t = setInterval(() => tick((x) => x + 1), 1000);
-    return () => clearInterval(t);
-  }, [invites.length]);
-
   const total = invites.length;
   if (!total) return null;
 
@@ -76,11 +66,8 @@ export default function DuelNotices() {
           const who = list[0].actor;
           const name = who.name ?? (who.handle ? `@${who.handle}` : "Alguém");
           const first = list[0].duel!;
-          // o prazo conta só nos modos que você ainda não jogou; jogou todos: "Você já jogou: veja o duelo"
+          // "até meia-noite" enquanto há modo que você ainda não jogou; jogou todos: "Você já jogou: veja o duelo"
           const open = list.filter((n) => !playedHere(n));
-          const left = Math.min(
-            ...open.map((n) => inviteMsLeft(n) ?? Infinity),
-          );
           return (
             <li
               key={who.id}
@@ -103,11 +90,7 @@ export default function DuelNotices() {
                     : DUEL_TEXT.challengedMany(name, list.length)}
                 </p>
                 <p className="text-xs text-lavender tabular-nums">
-                  {open.length
-                    ? DUEL_TEXT.challengedHint(
-                        clock(Math.max(0, Math.ceil(left / 1000))),
-                      )
-                    : DUEL_TEXT.alreadyPlayed}
+                  {open.length ? DUEL_TEXT.challengedHint : DUEL_TEXT.alreadyPlayed}
                 </p>
               </div>
               <ul className="flex flex-wrap gap-2 max-sm:w-full">

@@ -2,6 +2,7 @@ import { rank } from "./challenge";
 import { rows } from "./db";
 import type { GameMode } from "./game";
 import { ROOMS_ENABLED } from "./features";
+import { closeInvitesBetween } from "./duelChallenges";
 import { dropNotifications, notifyQuietly } from "./notifications";
 
 // Amizades (specs/login-duelo, R6 a R8). Pedido = uma linha (quem pediu → quem recebeu, pending).
@@ -175,4 +176,5 @@ export async function removeFriend(me: string, other: string) {
   await rows("DELETE FROM friendships WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)", [me, other]);
   await dropNotifications(other, "friend_request", me);
   await dropNotifications(me, "friend_request", other);
+  await closeInvitesBetween(me, other); // os convites de duelo abertos entre os dois acabam (spec 18)
 }

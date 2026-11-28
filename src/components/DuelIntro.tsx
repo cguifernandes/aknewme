@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   cleanNick,
   DUEL_RULE,
@@ -19,6 +19,7 @@ import {
   getDailyResult,
   MODE_LABEL,
   MODE_PATH,
+  playDay,
   type GameMode,
 } from "@/lib/game";
 import { api } from "@/lib/account";
@@ -83,42 +84,32 @@ export default function DuelIntro() {
     { mode: GameMode; c: Challenge } | null | undefined
   >(undefined);
   const [nick, setNick] = useState("");
+  /** link de um dia que já passou: "Esse duelo já encerrou" no lugar de "Esse desafio não abriu" */
+  const [ended, setEnded] = useState(false);
   /** Logado: aceita com o nome da conta, sem o campo de apelido (15-desafio-por-notificacao.md, pedido do dono) */
   const account = useAccount();
   const accountNick = account
     ? cleanNick(account.name ?? account.handle ?? "")
     : "";
   /**
-   * Convite de duelo por notificação (15-desafio-por-notificacao.md): abrir pelo "Jogar" aceita o convite. Depois do
-   * prazo (2 min), o servidor responde 410 e a tela diz que expirou, sem "Aceitar". Duelo por link comum: segue igual.
+   * Convite de duelo por notificação (15 e 18): abrir pelo "Jogar" aceita o convite, em segundo plano (o botão não
+   * espera). O vencimento do convite só tira o aviso da conta: se o aceite vier recusado por prazo (410), o duelo segue
+   * como um link comum, sem contar como aceite (o "Copiar link" usa o mesmo id). Duelo por link comum (404): igual.
    */
-  // O botão NÃO espera essa consulta (antes ficava desabilitado, sem nada na tela, enquanto ela não voltava; no dev
-  // leva segundos, e ela roda em todo /duel com conta, até no duelo por link comum). Quem clica antes de a resposta
-  // chegar vê "Conferindo o convite…" no botão; se a consulta falhar, aceita com o nome da conta.
-  const [invite, setInvite] = useState<"ok" | "expired">("ok");
-  const [accepting, setAccepting] = useState(false);
-  const check = useRef<Promise<"ok" | "expired"> | null>(null);
   const duelId = state?.c.id;
   useEffect(() => {
     if (!account || !duelId) return;
-    let gone = false;
-    // já jogou o modo: manda as jogadas (o servidor recalcula); assim o aceite vale mesmo depois dos 2 min
+    // já jogou o modo: manda as jogadas (o servidor recalcula); assim o aceite vale mesmo depois do prazo
     const game = state && myGame(state.mode, state.c.day);
-    check.current = api("/api/duel-challenges", "PATCH", {
+    void api("/api/duel-challenges", "PATCH", {
       duelId,
       ...(game && { mode: state!.mode, day: state!.c.day, ...game }),
     }).then((r) => {
-      const out = r.status === 410 ? "expired" : "ok"; // 404 (duelo por link comum), erro ou sem rede: segue
-      if (!gone) setInvite(out);
       if (r.ok)
         markReadSoon(
           (n) => n.type === "duel_challenge" && n.duel?.id === duelId,
         ); // a bolinha zera na hora
-      return out;
     });
-    return () => {
-      gone = true;
-    };
   }, [account?.id, duelId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -128,6 +119,18 @@ export default function DuelIntro() {
     if (MODES.includes(m) && isOwnDuel(q.get("id")))
       return location.replace(`${MODE_PATH[m]}?day=${q.get("day")}`);
     const c = readChallenge();
+    // link bem formado de um dia que já passou: nem o link comum pode mais ser jogado ("Esse duelo já encerrou")
+    const linkDay = Number(q.get("day"));
+    if (
+      MODES.includes(m) &&
+      !c &&
+      q.get("vs") &&
+      q.get("g") &&
+      Number.isInteger(linkDay) &&
+      linkDay > 0 &&
+      linkDay < playDay()
+    )
+      setEnded(true);
     if (!MODES.includes(m) || !c) return setState(null);
     setState({ mode: m, c });
     if (getDailyResult(m)) return setPlaying(true); // já jogou: direto para a comparação
@@ -144,11 +147,12 @@ export default function DuelIntro() {
         {header}
         <main className="mt-6 animate-enter">
           <h1 className="font-display text-4xl font-extrabold text-ink">
-            Esse desafio não abriu
+            {ended ? DUEL_TEXT.ended : "Esse desafio não abriu"}
           </h1>
           <p className="mt-2 text-muted">
-            O link pode ter sido cortado, ou o desafio é de um dia que ainda não
-            chegou aqui.
+            {ended
+              ? DUEL_TEXT.endedHint
+              : "O link pode ter sido cortado, ou o desafio é de um dia que ainda não chegou aqui."}
           </p>
           <Link
             href="/"
@@ -168,14 +172,7 @@ export default function DuelIntro() {
   async function accept(e: React.FormEvent) {
     e.preventDefault();
     const name = accountNick || cleanNick(nick);
-    if (!name || accepting) return;
-    // com conta: espera a conferência do convite que já está a caminho (com o aviso no botão); vencido, mostra o aviso
-    if (accountNick && check.current) {
-      setAccepting(true);
-      const out = await check.current.catch(() => "ok" as const);
-      setAccepting(false);
-      if (out === "expired") return setInvite("expired");
-    }
+    if (!name) return;
     if (!accountNick) saveNick(name); // o nome da conta não vira o apelido do navegador
     sendDuelStatus(c, "playing");
     setPlaying(true);
@@ -258,22 +255,7 @@ export default function DuelIntro() {
           </div>
 
           {/* o apelido vem antes de jogar: é o nome que aparece para os dois no fim */}
-          {invite === "expired" ? (
-            <div className="flex animate-enter flex-col gap-3 bg-grape-deep px-6 py-5 sm:flex-row sm:items-center sm:px-9">
-              <p
-                role="status"
-                className="min-w-0 flex-1 text-sm font-bold text-white"
-              >
-                {DUEL_TEXT.expired(c.nick)}
-              </p>
-              <Link
-                href="/friends"
-                className="shrink-0 self-end rounded-full bg-lime px-8 py-3 text-sm font-bold text-ink sweep-lime-deep max-sm:self-stretch max-sm:text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                Ver amigos
-              </Link>
-            </div>
-          ) : (
+          {
             <form
               onSubmit={accept}
               className="flex animate-enter flex-col gap-3 bg-grape-deep px-6 py-5 sm:flex-row sm:items-center sm:px-9"
@@ -312,13 +294,12 @@ export default function DuelIntro() {
                 type="submit"
                 // só desabilitado com motivo à mostra: sem conta e com o campo de apelido vazio
                 disabled={!accountNick && !cleanNick(nick)}
-                aria-busy={accepting}
-                className="shrink-0 self-end rounded-full bg-lime px-8 py-3 text-sm font-bold text-ink sweep-lime-deep active:translate-y-0.5 disabled:opacity-60 max-sm:self-stretch focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="shrink-0 self-end rounded-full bg-lime px-8 py-3 text-sm font-bold text-ink sweep-lime-deep active:translate-y-0.5 max-sm:self-stretch focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                {accepting ? "Conferindo o convite…" : "Aceitar desafio"}
+                Aceitar desafio
               </button>
             </form>
-          )}
+          }
         </section>
 
         <section className="animate-enter" style={delay(300)}>

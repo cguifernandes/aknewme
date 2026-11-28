@@ -7,18 +7,27 @@ export const CHALLENGE_VERB = "Desafiar";
 export const DUEL_TEXT = {
   /** botão na linha do amigo (/friends) */
   listButton: "Duelar",
-  dialogTitle: (name: string) => `Duelar com ${name}`,
-  dialogHint: (name: string) => `Escolha o modo de hoje. ${name} recebe o duelo com o seu resultado e joga o mesmo.`,
+  /** título visível da janela (sem o nome do amigo: ele fica só no aria-label, dialogLabel) */
+  dialogTitle: "Duelo de hoje",
+  dialogLabel: (name: string) => `Duelar com ${name}`,
+  /** bloco "Como funciona" da janela (spec 18) */
+  howToTitle: "Como funciona",
+  howTo: [
+    "Jogue o modo antes: o duelo usa o seu resultado de hoje.",
+    "Enviar duelo avisa seu amigo, que joga o mesmo desafio para superar você.",
+    "O placar aparece em Duelos quando os dois terminarem.",
+  ],
+  howToFoot: "Prefere mandar por fora? Copiar link envia o mesmo duelo por outro app, sem aviso na conta dele.",
+  /** rótulos de leitor de tela com o modo (o nome do amigo vem do título da janela) */
+  sendMode: (mode: string) => `Enviar duelo no ${mode}`,
+  copyMode: (mode: string) => `Copiar link do ${mode}`,
+  playNowMode: (mode: string) => `Jogue agora no ${mode}`,
   /** botão do modo jogado na janela: manda a notificação */
   send: "Enviar duelo",
-  /** depois de enviar, com o tempo que falta para o convite expirar ("Duelo enviado · 1:59") */
-  sent: "Duelo enviado",
+  /** depois de enviar: o convite vale até a meia-noite do dia do desafio (Brasília) */
+  sent: "Duelo enviado · até meia-noite",
   /** o amigo abriu pelo "Jogar" no prazo: não dá para mandar de novo naquele modo no dia */
   accepted: "Duelo aceito",
-  /** o mesmo, com o nome, quando o aceite chega com a janela aberta (e ao reabrir) */
-  acceptedBy: (name: string) => `${name} aceitou`,
-  /** no botão: curto, cabe numa linha */
-  acceptedShort: "Aceitou",
   /** o amigo já terminou aquele modo: abre a janela Duelos no rival */
   seeScoreMode: "Ver placar",
   /** cartão no topo de /friends com os convites (uma linha por pessoa) e as respostas */
@@ -26,8 +35,8 @@ export const DUEL_TEXT = {
   /** linha de quem desafiou: um modo ("no Emoji #202") ou vários ("em 2 modos") */
   challengedOne: (who: string, mode: string, day: number) => `${who} te desafiou no ${mode} #${day}`,
   challengedMany: (who: string, n: number) => `${who} te desafiou em ${n} modos`,
-  /** embaixo do nome, com o prazo do convite que vence primeiro */
-  challengedHint: (left: string) => `o placar aparece depois que você jogar · expira em ${left}`,
+  /** embaixo do nome de quem desafiou: o convite vale até a meia-noite */
+  challengedHint: "o placar aparece depois que você jogar · até meia-noite",
   /** botão lime de cada modo no cartão ("Jogar Opening #202") */
   playMode: (mode: string, day: number) => `Jogar ${mode} #${day}`,
   invited: (who: string, mode: string, day: number) => `${who} quer duelar com você no ${mode} #${day}.`,
@@ -40,8 +49,9 @@ export const DUEL_TEXT = {
   /** partida antiga, sem as jogadas guardadas: o duelo não vai para a conta */
   unverified: "Este resultado não pôde ser conferido e fica só neste aparelho.",
   seeScore: "Ver placar",
-  /** na tela do duelo, aberta depois do prazo */
-  expired: (who: string) => `Esse convite de duelo expirou. Peça para ${who} mandar de novo.`,
+  /** na tela do duelo, quando nem o link comum daquele duelo pode mais ser jogado (o dia acabou) */
+  ended: "Esse duelo já encerrou",
+  endedHint: "Os duelos valem só no dia do desafio. Jogue o de hoje.",
 } as const;
 
 /** "1:59" a partir dos segundos que faltam */

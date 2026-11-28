@@ -135,6 +135,11 @@ function set(next: NotifyState) {
   window.dispatchEvent(new Event(NOTIFY_EVENT));
 }
 
+/** Consulta as notificações agora (ex.: /friends viu que a versão dos duelos mudou); só com a consulta já ligada */
+export function refreshNotifications() {
+  if (timer) void refresh();
+}
+
 async function refresh() {
   const r = await api<NotifyState & { now?: string }>("/api/notifications");
   if (!r.ok) {

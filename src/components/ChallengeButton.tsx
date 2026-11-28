@@ -38,18 +38,23 @@ const TONE = {
   limeDarken: LIME_DARKEN,
 };
 
+/** Tamanho do botão: "md" (fim de jogo e outros usos) ou "sm" (lista de modos do desafio: 48 px e 16 px, como o "Jogue agora", spec 18) */
+const SIZE = { md: "py-3", sm: "min-h-12 py-2.5 text-base" };
+
 export default function ChallengeButton({
   mode,
   won,
   tiles,
   label,
   tone = "lime",
+  size = "md",
 }: {
   mode: GameMode;
   won: boolean;
   tiles: string[];
   label: string;
   tone?: keyof typeof TONE;
+  size?: keyof typeof SIZE;
 }) {
   const [step, setStep] = useState<"button" | "form" | "sending">("button");
   /** Nunca mandou um desafio: o botão leva o selo "Novo" (o duelo é recurso novo do site) */
@@ -167,7 +172,7 @@ export default function ChallengeButton({
       <button
         type="button"
         onClick={openForm}
-        className={`flex w-full items-center justify-center gap-2 rounded-full py-3 font-bold ${TONE[tone]} ${PRESS} ${FOCUS}`}
+        className={`flex w-full items-center justify-center gap-2 rounded-full font-bold ${SIZE[size]} ${TONE[tone]} ${PRESS} ${FOCUS}`}
       >
         {label}
         {isNew && (
@@ -223,7 +228,7 @@ export default function ChallengeButton({
       <button
         type="submit"
         disabled={!cleanNick(nick) || step === "sending"}
-        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-grape px-3.5 py-1.5 text-xs font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink disabled:opacity-60 ${FOCUS}`}
+        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-grape px-3.5 py-1.5 text-xs font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink ${FOCUS}`}
       >
         {step === "sending"
           ? "Preparando..."

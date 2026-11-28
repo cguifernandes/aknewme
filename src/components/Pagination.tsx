@@ -45,7 +45,7 @@ export default function Pagination({ page, pages, onChange, label, className = "
       onClick={() => onChange(to)}
       disabled={to < 1 || to > pages}
       aria-label={name}
-      className={`${BTN} border-2 border-track bg-paper text-grape sweep-track disabled:opacity-40 disabled:[background-image:none]`}
+      className={`${BTN} border-2 border-track bg-paper text-grape sweep-track disabled:[background-image:none]`}
     >
       <Icon icon={icon} className="text-xs" />
     </button>

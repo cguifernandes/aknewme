@@ -232,6 +232,30 @@ button:not(:disabled),
   cursor: pointer;
 }
 
+/* Desativado com cara de desativado (specs/visual/08), no site inteiro e no lugar das classes soltas: 60% e o cursor
+   de bloqueado. Ocupado (aria-busy, com o spinner): o mesmo 60% e o cursor de "trabalhando". O sweep e as trocas de cor
+   no hover já usam :not(:disabled)/not-disabled:, então o desativado não reage. */
+button:disabled,
+button[aria-disabled="true"],
+[role="button"][aria-disabled="true"],
+a[aria-disabled="true"],
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+:is(button, [role="button"], a)[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* Exceção: desativado que mostra uma resposta ou um resultado (a cor é a informação): cor cheia, só o cursor de
+   bloqueado. A lista está nas evidências de specs/visual/08. */
+.disabled-full:disabled,
+.disabled-full[aria-disabled="true"] {
+  opacity: 1;
+}
+
 /* isolate: a palavra japonesa do fundo (Watermark, -z-10) fica acima do fundo do body. Sem isso, com uma janela
    aberta (o <html> ganha fundo próprio e o do body deixa de ir para a tela toda), o body pintava branco por cima dela. */
 body {

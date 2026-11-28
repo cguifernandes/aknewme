@@ -29,7 +29,7 @@ export default function ThemeSelect({ value, onChange, locked }: { value: ThemeI
           disabled={locked}
           onChange={(e) => onChange(e.target.value as ThemeId)}
           title={locked ? "Termine a partida para trocar de tema" : undefined}
-          className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-default"
+          className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
         >
           {THEMES.map((t) => (
             <option key={t.id} value={t.id}>

@@ -65,7 +65,7 @@ export const POST = safe(async (req: Request) => {
   if (r.out === "sent") return json({ expiresIn: r.expiresIn }, 201);
   if (r.out === "pending")
     return json({ error: "pending", retryIn: r.retryIn }, 409);
-  return fail(r.out === "not_friend" ? 403 : 409, r.out);
+  return fail(r.out === "not_friend" ? 403 : r.out === "expired" ? 410 : 409, r.out); // expired: o dia do desafio acabou
 });
 
 export const PATCH = safe(async (req: Request) => {

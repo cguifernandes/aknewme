@@ -39,7 +39,7 @@ const ITEM_PROFILE = `${ITEM_BASE} justify-start gap-3 bg-track py-1.5 text-ink 
  * texto mais escuro e um sublinhado mais grosso, sem contorno em volta. Toque no celular: sem o realce cinza/azul que
  * o navegador pinta por cima do link (-webkit-tap-highlight-color).
  */
-const FOOT = "inline-flex min-h-11 items-center gap-2 rounded-none bg-transparent px-1 text-sm font-bold transition-colors outline-none [-webkit-tap-highlight-color:transparent] disabled:opacity-80 sm:min-h-9";
+const FOOT = "inline-flex min-h-11 items-center gap-2 rounded-none bg-transparent px-1 text-sm font-bold transition-colors outline-none [-webkit-tap-highlight-color:transparent] sm:min-h-9";
 const FOOT_LINK = `${FOOT} text-grape underline underline-offset-4 hover:text-grape-deep focus-visible:text-grape-deep focus-visible:decoration-2`;
 const FOOT_DANGER = `${FOOT} text-danger underline-offset-4 hover:text-danger-deep focus-visible:text-danger-deep focus-visible:underline focus-visible:decoration-2`;
 const itemClass = (item: MenuItem) => `${item.accent ? ITEM_ACCENT : ITEM} ${item.className ?? ""}`;

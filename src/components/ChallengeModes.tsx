@@ -4,9 +4,10 @@ import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/account";
-import { CHALLENGE_VERB } from "@/lib/duelTexts";
+import { CHALLENGE_VERB, DUEL_TEXT } from "@/lib/duelTexts";
 import {
   getDailyResult,
+  MODE_ICON,
   MODE_LABEL,
   MODE_PATH,
   playDay,
@@ -70,6 +71,27 @@ export default function ChallengeModes({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- o amigo é o mesmo enquanto a janela está aberta
   }, [friend?.id]);
+  // voltou para a aba (ou a janela ganhou foco) com a janela aberta: o estado dos modos pode ter mudado (17)
+  useEffect(() => {
+    if (!friend) return;
+    let last = Date.now();
+    const again = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 2000) return;
+      last = Date.now();
+      void api<{ sent: Invite[] }>(`/api/duel-challenges?friend=${friend.id}&day=${playDay()}`).then((r) => {
+        if (!r.ok) return;
+        fetchedAt.current = Date.now();
+        setSent(r.data.sent);
+      });
+    };
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("focus", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- o amigo é o mesmo enquanto a janela está aberta
+  }, [friend?.id]);
   // Convite esperando: confere de leve se o amigo aceitou (GET a cada 4 s, só com a aba à mostra) e para quando
   // ninguém mais está esperando (aceitou ou venceu). O botão muda sozinho para "<nome> aceitou".
   const [waitUntil, setWaitUntil] = useState(0);
@@ -77,7 +99,7 @@ export default function ChallengeModes({
   const opened = useRef(Date.now());
   const pendingUntil = Math.max(
     waitUntil,
-    ...(sent ?? []).map((s) => (s.status === "pending" && s.remaining ? fetchedAt.current + s.remaining * 1000 : s.status === "accepted" ? opened.current + 10 * 60_000 : 0)),
+    ...(sent ?? []).map((s) => (s.status === "pending" || s.status === "accepted" ? opened.current + 10 * 60_000 : 0)),
   );
   useEffect(() => {
     if (!friend || pendingUntil <= Date.now()) return;
@@ -104,17 +126,20 @@ export default function ChallengeModes({
           const r = done[m];
           const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
           return (
-            <li key={m} className="rounded-2xl border-2 border-track p-3">
+            <li key={m} className="rounded-2xl border-2 border-track p-4">
               <p className="mb-2 flex items-baseline justify-between gap-2">
-                <span className="font-display text-lg font-extrabold text-ink">
+                <span className="flex items-center gap-2.5 font-display text-lg font-extrabold text-ink">
+                  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-track text-2xl">
+                    {MODE_ICON[m]}
+                  </span>
                   {MODE_LABEL[m]}
                 </span>
               </p>
               {r && tiles.length > 0 && friend && sent === null ? (
                 // o estado ainda não chegou: o lugar dos dois botões (mesma altura e largura), sem "Enviar duelo" falso
                 <div role="status" aria-label="Carregando" className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                  <Skeleton className="h-11" />
-                  <Skeleton className="h-11 sm:w-36" />
+                  <Skeleton className="h-12" />
+                  <Skeleton className="h-12 sm:w-36" />
                 </div>
               ) : r && tiles.length > 0 && friend ? (
                 <FriendChallengeButton
@@ -130,13 +155,16 @@ export default function ChallengeModes({
                   mode={m}
                   won={r.won}
                   tiles={tiles}
-                  label={`${CHALLENGE_VERB} no ${MODE_LABEL[m]}`} tone="grape"
+                  label={`${CHALLENGE_VERB} no ${MODE_LABEL[m]}`}
+                  tone="grape"
+                  size="sm"
                 />
               ) : (
                 <Link
                   href={MODE_PATH[m]}
                   // não jogado: o lime que escurece (LIME_DARKEN); o desafio sai no fim do jogo
-                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold ${LIME_DARKEN} ${FOCUS}`}
+                  aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}
+                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full py-2.5 text-base font-bold ${LIME_DARKEN} ${FOCUS}`}
                 >
                   Jogue agora <Icon icon={faArrowRight} className="text-xs" />
                 </Link>

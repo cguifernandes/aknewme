@@ -57,7 +57,7 @@ function Score({ duels: d }: { duels: FriendItem["duels"] }) {
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape";
 /** Pílula pequena das linhas (Desafiar, Aceitar, Recusar): 36 px no computador, 44 px de toque no celular. */
-export const PILL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-sm font-bold whitespace-nowrap disabled:opacity-60 sm:min-h-9 ${FOCUS}`;
+export const PILL = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-sm font-bold whitespace-nowrap sm:min-h-9 ${FOCUS}`;
 const MENU_ITEM = `flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm font-bold transition-colors hover:bg-track focus-visible:bg-track ${FOCUS}`;
 
 /**
@@ -181,7 +181,7 @@ export default function FriendRow({
               type="button"
               onClick={onChallenge}
               className={`${PILL} border-track bg-paper text-ink sweep-lime`}
-              aria-label={DUEL_TEXT.dialogTitle(name)}
+              aria-label={DUEL_TEXT.dialogLabel(name)}
             >
               {DUEL_TEXT.listButton}
             </button>

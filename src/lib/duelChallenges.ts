@@ -1,27 +1,34 @@
 import { createClient } from "redis";
 import { rows } from "./db";
-import type { GameMode } from "./game";
+import { EPOCH_UTC, type GameMode } from "./game";
 
 // Duelo com um amigo por notificação (specs/login-duelo/15-desafio-por-notificacao.md, migrações 008 e 009). Quem
 // envia já tem a partida salva na conta como "challenger" (link_duels): a notificação leva só o id do duelo, o modo, o
 // dia e o prazo (expires_at). Só entre amigos aceitos.
 //
-// Prazo do convite: vale INVITE_SECONDS (2 min). A trava fica no Redis (chave por quem envia + amigo + modo + dia, com
+// Prazo do convite (spec 18): vale até a meia-noite (horário de Brasília) do dia do desafio. A trava fica no Redis (chave por quem envia + amigo + modo + dia, com
 // TTL): dentro do prazo não dá para mandar de novo. Se o amigo não abrir pelo "Jogar" no prazo, o convite expira sozinho
 // (some da tela dele) e dá para mandar de novo. Se abrir no prazo (aceitar), accepted_at é preenchido (migração 010) e
 // aquele modo fica fechado para ele no dia. Só accepted_at diz "aceito": convite sem ele e sem prazo no futuro (inclusive
 // os antigos, de antes do prazo) está expirado. Sem Redis (ou fora do ar), o banco faz a mesma conta pelo expires_at.
 
-/** Quanto tempo o convite vale (constante única). DUEL_INVITE_SECONDS só para os testes encurtarem o prazo. */
-export const INVITE_SECONDS =
-  Number(process.env.DUEL_INVITE_SECONDS) > 0
-    ? Number(process.env.DUEL_INVITE_SECONDS)
-    : 120;
+/** Prazo encurtado, só para os testes (DUEL_INVITE_SECONDS); sem ele, o convite vale até a meia-noite do dia */
+export const INVITE_SECONDS = Number(process.env.DUEL_INVITE_SECONDS) > 0 ? Number(process.env.DUEL_INVITE_SECONDS) : null;
+
+/**
+ * Quantos segundos o convite do desafio `day` vale a partir de agora: até a meia-noite de Brasília que fecha o dia (o
+ * mesmo fuso de game.ts: o desafio #N vai de 03:00 UTC do seu dia até 03:00 UTC do seguinte). 0 = o dia já acabou.
+ */
+export function inviteSeconds(day: number, now = Date.now()): number {
+  if (INVITE_SECONDS) return INVITE_SECONDS;
+  const midnight = EPOCH_UTC + day * 86_400_000 + 3 * 3_600_000;
+  return Math.max(0, Math.floor((midnight - now) / 1000));
+}
 
 export type ChallengeOutcome =
   | { out: "sent"; expiresIn: number }
   | { out: "pending"; retryIn: number }
-  | { out: "accepted" | "not_friend" | "no_duel" };
+  | { out: "accepted" | "not_friend" | "no_duel" | "expired" };
 
 const REDIS_URL = process.env.KV_REDIS_URL;
 const newClient = () =>
@@ -69,12 +76,14 @@ export async function sendDuelChallenge(
   day: number,
   duelId: string,
 ): Promise<ChallengeOutcome> {
+  const secs = inviteSeconds(day);
+  if (secs <= 0) return { out: "expired" }; // o dia do desafio já acabou
   const r = await kv();
   const key = lockKey(me, friend, mode, day);
   // a trava: um convite esperando por vez (SET NX com o prazo); dentro do prazo, diz quanto falta
   if (r) {
     const got = await r
-      .set(key, duelId, { NX: true, EX: INVITE_SECONDS })
+      .set(key, duelId, { NX: true, EX: secs })
       .catch(() => "skip");
     if (got === null) {
       const ttl = await r.ttl(key).catch(() => -1);
@@ -99,14 +108,14 @@ export async function sendDuelChallenge(
          AND NOT EXISTS (SELECT 1 FROM notifications WHERE user_id = $1 AND actor_id = $2 AND type = 'duel_challenge'
            AND mode = $3 AND day = $4 AND (accepted_at IS NOT NULL OR expires_at > now()))
        RETURNING 1`,
-      [friend, me, mode, day, duelId, INVITE_SECONDS],
+      [friend, me, mode, day, duelId, secs],
     ),
     rows(
       "DELETE FROM notifications WHERE user_id = $1 AND created_at < now() - interval '30 days'",
       [friend],
     ),
   ]);
-  if (made.length) return { out: "sent", expiresIn: INVITE_SECONDS };
+  if (made.length) return { out: "sent", expiresIn: secs };
   // não criou: o motivo
   const [ok] = await rows<{
     friend: boolean;
@@ -220,4 +229,19 @@ export async function notifyAnswered(me: string, duelId: string) {
       (e as { code?: string })?.code ?? (e as Error)?.name,
     ),
   );
+}
+
+/**
+ * Remover amigo (spec 18): solta a trava do Redis e encerra os convites abertos (não aceitos) entre os dois, nos dois
+ * sentidos. Nunca falha (a amizade já foi desfeita).
+ */
+export async function closeInvitesBetween(a: string, b: string) {
+  const open = await rows<{ actor_id: string; user_id: string; mode: GameMode; day: number }>(
+    `DELETE FROM notifications WHERE type = duel_challenge AND accepted_at IS NULL
+       AND ((user_id = $1 AND actor_id = $2) OR (user_id = $2 AND actor_id = $1))
+     RETURNING actor_id, user_id, mode, day`,
+    [a, b],
+  ).catch(() => []);
+  const r = await kv();
+  for (const o of open) await r?.del(lockKey(o.actor_id, o.user_id, o.mode, o.day)).catch(() => {});
 }

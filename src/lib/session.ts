@@ -12,7 +12,7 @@ export const fail = (status: number, error: string) => json({ error }, status);
 export const noContent = () => new Response(null, { status: 204, headers: NO_STORE });
 
 /** Escrita vinda de outro site (CSRF) é recusada: o Origin, quando vem, tem de ser o deste host. */
-function sameOrigin(req: Request): boolean {
+export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true; // sem navegador não há cookie de outro site para abusar
   try {

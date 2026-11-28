@@ -25,7 +25,7 @@ export const LOADING_BOX = "flex min-h-40 items-center justify-center";
 /** Itens por página (pedidos e amigos): o servidor devolve só a página (14-duelos-na-conta-e-paginacao.md) */
 export const PER_PAGE = 10;
 /** Recusar: a bolinha grape do "⋯" dos amigos, com um X */
-const DECLINE = `flex size-11 shrink-0 items-center justify-center rounded-full bg-grape text-white transition-colors not-disabled:hover:bg-grape-deep disabled:opacity-60 sm:size-9 ${FOCUS}`;
+const DECLINE = `flex size-11 shrink-0 items-center justify-center rounded-full bg-grape text-white transition-colors not-disabled:hover:bg-grape-deep sm:size-9 ${FOCUS}`;
 
 /**
  * "Pedidos de amizade" em /friends (specs/login-duelo/16-pedidos-sem-acordeao.md): sempre aberto, sem acordeão. Seção

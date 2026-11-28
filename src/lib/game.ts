@@ -169,7 +169,7 @@ export function resultAnimes(mode: GameMode, day: number, answer?: string): Anim
   return a ? [a] : dailyAnimes(mode, day);
 }
 
-const MODE_ICON: Record<GameMode, string> = { emoji: "🎭", opening: "🎵", pistas: "🔎" };
+export const MODE_ICON: Record<GameMode, string> = { emoji: "🎭", opening: "🎵", pistas: "🔎" };
 
 /** Texto de compartilhar (sem spoiler). O link entra na hora de compartilhar, depois do "👉". */
 export function shareText(mode: GameMode, won: boolean, line: string, grid: string): string {

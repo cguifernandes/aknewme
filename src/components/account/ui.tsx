@@ -4,17 +4,17 @@ import type { ReactNode } from "react";
 // acento lime, botões de 50 px (mais que os 44 px mínimos) com foco visível. Só tokens do tema.
 
 export const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-grape";
-const BTN = `flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border-2 px-4 text-base font-bold disabled:opacity-60 ${FOCUS}`;
+const BTN = `flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border-2 px-4 text-base font-bold ${FOCUS}`;
 export const BTN_PRIMARY = `${BTN} shine-lime border-ink bg-ink text-white`;
 export const BTN_SECONDARY = `${BTN} border-ink bg-paper text-ink hover:bg-track`;
 /** "Continuar sem entrar": mesmo tamanho dos botões de login (U2), borda clara. */
 export const BTN_QUIET = `${BTN} border-track bg-paper text-ink hover:border-lavender`;
 // Botões de login (Google e Discord): a pílula do projeto nas cores de cada marca. Sem sweep (pedido do dono, 26/11):
 // no hover a cor só escurece um pouco (tokens google-hover e discord-deep).
-const BTN_PROVIDER = `flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border-2 px-4 text-base font-bold transition-colors active:translate-y-0.5 disabled:opacity-60 ${FOCUS}`;
+const BTN_PROVIDER = `flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border-2 px-4 text-base font-bold transition-colors active:translate-y-0.5 ${FOCUS}`;
 export const BTN_GOOGLE = `${BTN_PROVIDER} border-google-line bg-paper text-google-ink not-disabled:hover:bg-google-hover`;
 export const BTN_DISCORD = `${BTN_PROVIDER} border-discord bg-discord text-paper not-disabled:hover:border-discord-deep not-disabled:hover:bg-discord-deep`;
-export const BTN_SMALL = `inline-flex min-h-11 items-center justify-center rounded-lg border-2 px-3 text-sm font-bold disabled:opacity-60 ${FOCUS}`;
+export const BTN_SMALL = `inline-flex min-h-11 items-center justify-center rounded-lg border-2 px-3 text-sm font-bold ${FOCUS}`;
 /** Link-botão do projeto: texto grape sublinhado; no hover só o texto escurece (sem fundo). */
 export const LINK = `rounded font-bold text-grape underline underline-offset-4 transition-colors hover:text-grape-deep ${FOCUS}`;
 export const INPUT = `min-h-[50px] w-full rounded-xl border-2 border-ink bg-paper px-4 text-base text-ink placeholder:text-muted ${FOCUS}`;

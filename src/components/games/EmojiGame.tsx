@@ -266,7 +266,7 @@ export default function EmojiGame() {
                   recordMove("emoji", { t: "letter" });
                 }}
                 disabled={locked || over}
-                className="rounded-2xl border-2 border-dashed border-grape/50 px-5 py-4 text-left text-[15px] font-bold text-grape hover:border-grape hover:bg-track disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape"
+                className="rounded-2xl border-2 border-dashed border-grape/50 px-5 py-4 text-left text-[15px] font-bold text-grape not-disabled:hover:border-grape not-disabled:hover:bg-track focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape"
               >
                 Dica 3 · Ver a primeira letra (quando quiser)
               </button>
@@ -290,7 +290,7 @@ export default function EmojiGame() {
                 type="button"
                 onClick={handleSkip}
                 disabled={locked || !!over}
-                className={`flex h-14 items-center justify-center gap-2 rounded-full bg-grape px-6 font-bold whitespace-nowrap text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape max-sm:flex-1`}
+                className={`flex h-14 items-center justify-center gap-2 rounded-full bg-grape px-6 font-bold whitespace-nowrap text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape max-sm:flex-1`}
               >
                 <Icon icon={faForwardStep} className="text-[15px]" />
                 Pular rodada

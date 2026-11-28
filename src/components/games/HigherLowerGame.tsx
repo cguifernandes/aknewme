@@ -454,11 +454,11 @@ export default function HigherLowerGame() {
           ) : (
             // entre o acerto e a próxima rodada os botões ficam no lugar, desligados (a faixa não muda de altura)
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => guess("more")} disabled={phase !== "guess"} className={`${GUESS_BTN} ${LIME_DARKEN} disabled:opacity-50`}>
+              <button type="button" onClick={() => guess("more")} disabled={phase !== "guess"} className={`${GUESS_BTN} ${LIME_DARKEN}`}>
                 <Icon icon={faArrowUp} />
                 {labels.more}
               </button>
-              <button type="button" onClick={() => guess("less")} disabled={phase !== "guess"} className={`${GUESS_BTN} bg-grape text-white sweep-ink disabled:opacity-50`}>
+              <button type="button" onClick={() => guess("less")} disabled={phase !== "guess"} className={`${GUESS_BTN} bg-grape text-white sweep-ink`}>
                 <Icon icon={faArrowDown} />
                 {labels.less}
               </button>

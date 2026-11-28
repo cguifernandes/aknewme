@@ -58,8 +58,8 @@ export default function AddFriendCard({ myHandle, onSent }: { myHandle: string |
 
   const look = result
     ? result.ok
-      ? "bg-lime-deep text-ink" // enviado (o projeto não tem token de "sucesso": lime-deep)
-      : "bg-danger text-white"
+      ? "bg-lime-deep text-ink disabled-full" // enviado (o projeto não tem token de "sucesso": lime-deep); a cor é o resultado
+      : "bg-danger text-white disabled-full"
     : `${LIME_DARKEN} disabled:bg-track disabled:text-muted disabled:[background-image:none]`;
 
   return (

@@ -164,7 +164,7 @@ export default function ArchivePage() {
                   type="button"
                   onClick={playRandom}
                   disabled={!hasNew}
-                  className={`inline-flex items-center justify-center gap-2 rounded-full bg-grape px-6 py-3 text-sm font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 disabled:opacity-50 max-sm:w-full ${FOCUS}`}
+                  className={`inline-flex items-center justify-center gap-2 rounded-full bg-grape px-6 py-3 text-sm font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 max-sm:w-full ${FOCUS}`}
                 >
                   <Icon icon={faShuffle} /> Jogar um aleatório
                 </button>

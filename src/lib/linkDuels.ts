@@ -104,3 +104,26 @@ export async function listLinkDuels(me: string, today: number): Promise<{ items:
   }
   return { items, open: [...open.values()] };
 }
+
+/**
+ * "Versão" dos duelos da conta, para /friends se atualizar sem recarregar (specs/login-duelo/17-amigos-atualiza-sozinho.md):
+ * muda quando entra ou sai uma partida sua ou de quem respondeu um duelo seu (link_duels) ou uma notificação de duelo
+ * para você. `open` = há duelo em aberto com um amigo: um convite que você mandou (no prazo ou aceito) e que ele ainda
+ * não terminou. Uma consulta só, nos índices (user_id, rival_id); só dados da própria conta.
+ */
+export async function duelsVersion(me: string, today: number): Promise<{ version: string; open: boolean }> {
+  const [r] = await rows<{ d: string; n: string; open: boolean }>(
+    `SELECT
+       (SELECT count(*) || ':' || coalesce(max(finished_at)::text, '') FROM link_duels WHERE user_id = $1 OR rival_id = $1) AS d,
+       (SELECT count(*) || ':' || coalesce(max(created_at)::text, '') || ':' || count(accepted_at)
+          FROM notifications WHERE (user_id = $1 OR actor_id = $1) AND type IN ('duel_challenge', 'duel_answered')) AS n,
+       EXISTS (
+         SELECT 1 FROM notifications x
+         WHERE x.actor_id = $1 AND x.type = 'duel_challenge' AND x.day >= $2 - 1
+           AND (x.accepted_at IS NOT NULL OR x.expires_at > now())
+           AND NOT EXISTS (SELECT 1 FROM link_duels a WHERE a.duel_id = x.duel_id AND a.user_id = x.user_id AND a.role = 'responder')
+       ) AS open`,
+    [me, today],
+  );
+  return { version: `${r.d}|${r.n}`, open: r.open };
+}

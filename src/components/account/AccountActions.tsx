@@ -11,7 +11,7 @@ import { leaveAccount } from "./leave";
 import { Alert, BTN_SMALL, FOCUS, Spinner } from "./ui";
 
 /** Pílula (totalmente arredondada) dos botões do cartão Conta e do diálogo de excluir; o fundo vem de quem usa. */
-const PILL_BASE = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-sm font-bold disabled:opacity-60 ${FOCUS}`;
+const PILL_BASE = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-sm font-bold ${FOCUS}`;
 /** Pílula de contorno (fundo paper), com o sweep do projeto. */
 const PILL = `${PILL_BASE} bg-paper`;
 

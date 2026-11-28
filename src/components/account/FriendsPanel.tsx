@@ -8,6 +8,7 @@ import {
   rememberAccount,
   type Me,
 } from "@/lib/account";
+import { DUEL_SENT_EVENT } from "@/lib/challenge";
 import AddFriendCard, { ADD_ERROR } from "./AddFriendCard";
 import ChallengeDialog from "./ChallengeDialog";
 import DuelNotices from "./DuelNotices";
@@ -26,6 +27,7 @@ import { useReadOnArrival } from "./Notifications";
 import {
   notificationAction,
   NOTIFY_EVENT,
+  refreshNotifications,
   notifyState,
   type NotificationItem,
 } from "@/lib/notify";
@@ -47,6 +49,8 @@ type Page<T> = { items: T[]; total: number; page: number };
 
 const CARD = "rounded-3xl border-2 border-track bg-paper";
 /** Notificações que levam a esta tela (pedido, aceite): ao abrir /friends, contam como lidas. */
+/** Com duelo em aberto e a aba à mostra: de quanto em quanto confere a versão dos duelos */
+const VERSION_POLL_MS = 20_000;
 const toFriends = (n: NotificationItem) =>
   notificationAction(n).href === "/friends";
 const SECTION_TITLE = "text-xs font-bold tracking-wider uppercase";
@@ -131,9 +135,9 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
   useEffect(() => {
     if (!me) return;
     const onNotify = () => {
-      // só as de amizade mexem nas listas (as de desafio, não)
+      // as de amizade e as de duelo (convite e resposta) mexem nas listas: o placar e o "Último duelo" da linha
       const key = notifyState()
-        .items.filter(toFriends)
+        .items.filter((n) => toFriends(n) || n.type === "duel_challenge" || n.type === "duel_answered")
         .map((n) => n.id)
         .join();
       if (seen.current && key !== seen.current) void load();
@@ -143,6 +147,51 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
     window.addEventListener(NOTIFY_EVENT, onNotify);
     return () => window.removeEventListener(NOTIFY_EVENT, onNotify);
   }, [me, load]);
+
+  // Duelos terminando com a tela aberta (specs/login-duelo/17-amigos-atualiza-sozinho.md): uma "versão" leve dos duelos
+  // da conta. Mudou → relê as listas no lugar (mesma página, sem Loading) e as notificações. Consulta ao abrir, ao voltar
+  // para a aba ou ganhar foco, depois de mandar um duelo e, só enquanto há duelo em aberto com um amigo e a aba está à
+  // mostra, a cada 20 s.
+  const version = useRef<string | null>(null);
+  const [openDuel, setOpenDuel] = useState(false);
+  const checking = useRef(false);
+  const checkVersion = useCallback(async () => {
+    if (checking.current) return;
+    checking.current = true;
+    const r = await api<{ version: string; open: boolean }>("/api/link-duels/version");
+    checking.current = false;
+    if (!r.ok) return;
+    if (version.current !== null && r.data.version !== version.current) {
+      void load();
+      refreshNotifications();
+    }
+    version.current = r.data.version;
+    setOpenDuel(r.data.open);
+  }, [load]);
+  useEffect(() => {
+    if (!me?.handle) return;
+    void checkVersion();
+    let last = Date.now();
+    const again = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 2000) return; // visível + foco juntos: uma vez só
+      last = Date.now();
+      void checkVersion();
+    };
+    const sent = () => void checkVersion();
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("focus", again);
+    window.addEventListener(DUEL_SENT_EVENT, sent);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
+      window.removeEventListener(DUEL_SENT_EVENT, sent);
+    };
+  }, [me?.handle, checkVersion]);
+  useEffect(() => {
+    if (!openDuel) return;
+    const t = setInterval(() => document.visibilityState === "visible" && void checkVersion(), VERSION_POLL_MS);
+    return () => clearInterval(t);
+  }, [openDuel, checkVersion]);
 
   // trocou de página (ou a página ficou vazia e voltou para a anterior): busca só aquela página da lista
   useEffect(() => {
@@ -273,7 +322,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
                         }
                         disabled={acting === p.id}
                         aria-busy={acting === p.id}
-                        className={`${LINK} inline-flex items-center gap-1.5 text-sm disabled:opacity-60`}
+                        className={`${LINK} inline-flex items-center gap-1.5 text-sm`}
                       >
                         {acting === p.id && <Spinner />} Cancelar
                       </button>
