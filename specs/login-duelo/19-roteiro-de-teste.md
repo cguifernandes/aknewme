@@ -22,6 +22,19 @@ Rode na pasta do projeto (`E:\Projetos\aknewme`):
 
 Os trechos mostram as respostas de hoje, então use-os só no dev.
 
+**Para não dar "Não deu para conferir sua partida de hoje.":** o resultado e as jogadas do modo precisam andar juntos no navegador. Para trocar ou zerar um modo, use só os trechos do `--local` (incluindo o "zerar"). Não apague só a chave `aknewme.result.*` no DevTools: as jogadas antigas ficam e a partida nova é somada a elas.
+
+Se o aviso aparecer, um destes trechos deixa o modo certo de novo:
+- "zerar <modo>" e jogue de novo;
+- uma variante do `--local`.
+
+Com a correção de 28/11, o envio também funciona nesse caso: vai a partida já salva na conta.
+
+Para ver o que está guardado, cole no console:
+```js
+["emoji", "opening", "pistas"].map((m) => [m, localStorage.getItem(`aknewme.result.${m}`), localStorage.getItem(`aknewme.moves.${m}`)])
+```
+
 Ao trocar o resultado de um modo que já foi enviado ou copiado, a conta continua com a 1ª partida desse modo (a primeira vale). Para o amigo, o duelo mostra a partida antiga.
 
 Depois da meia-noite, o desafio muda:
@@ -39,7 +52,7 @@ Depois da meia-noite, o desafio muda:
 | 4 | Enviado | Bia Enviado → Emoji | "Duelo enviado · esperando"; "Duelo enviado ✓" lime-deep cheio, numa linha; "Copiar link" ativo | já vem (ou é o fim do estado 3) |
 | 5 | Aceito | Caio Aceitou → Emoji | "Aceitou · jogando"; "Duelo aceito ✓" a 60%; "Copiar link" a 60% | já vem |
 | 6 | Ver placar | Duda Placar → Emoji | "Amigo terminou"; "Ver placar" lime, que abre a janela Duelos no lugar; sem link embaixo | já vem. Ao vivo: Enzo Ao Vivo → Emoji, rodar `--finish` com a janela aberta; em até 4 s, "Aceitou · jogando" vira "Amigo terminou" |
-| 7 | Erro | Fê Removida → Emoji | chip vermelho com texto branco "Vocês não são mais amigos." no lugar da linha de estado (role=alert); "Enviar duelo" branco de novo; o chip fica até a próxima ação | abrir a janela da Fê, rodar `--unfriend` e clicar em "Enviar duelo" |
+| 7 | Erro | Fê Removida → Emoji | a linha de estado fica; embaixo do "Enviar duelo" (branco de novo), um chip vermelho pequeno com texto branco "Vocês não são mais amigos." (role=alert), e o "Copiar link" logo abaixo; o chip fica até a próxima ação | abrir a janela da Fê, rodar `--unfriend` e clicar em "Enviar duelo" |
 | 8 | Carregando | qualquer → modo jogado | esqueleto da linha, do botão de 48 px e do link | "Slow 3G" e abrir "Duelar" |
 | 9 | Link copiado | Ana Enviar → qualquer jogado | "Link copiado! ✓" por 2,5 s | clicar em "Copiar link" |
 

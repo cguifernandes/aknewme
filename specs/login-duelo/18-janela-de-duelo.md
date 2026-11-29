@@ -188,3 +188,75 @@ Só tokens de `globals.css`, sem hex:
 - **"?" por estado e em grape (28/11, a pedido do dono):** o `DuelHelp` (janela "Duelo de hoje" e janela de desafiar do fim de jogo) não abre mais pelo foco: o foco automático do `showModal` no "?" deixa o balão fechado. Abre com o mouse em cima (só mouse) e abre/fecha por estado com clique, toque e Enter/Espaço (`aria-expanded`, `aria-controls`). Esc fecha só o balão (com o balão fechado, o Esc segue fechando a janela) e clique fora fecha. Cor: "?" aberto e balão em `grape` no lugar de `ink`. Contraste: branco sobre grape 8,0:1, lavender do rodapé sobre grape 5,5:1, número ink sobre a bolinha lime 12,8:1 (a bolinha contra o grape: 6,4:1).
 - **Prazo no "?" (28/11, a pedido do dono):** o botão enviado fica só "Duelo enviado" com o ✓ (computador e celular). O prazo foi para o passo 2 do "?": "Enviar duelo avisa seu amigo, que tem até meia-noite para jogar o mesmo desafio e superar você." O cartão "Desafios" de quem recebe segue com "até meia-noite". Com o texto curto, a janela volta a `p-6` e o cartão a `p-4` no celular: a 14 px, "Duelo enviado" com o ✓ ocupa ~154 px para ~259 em 375. O `truncate` fica de segurança.
 - **D5, remover amigo encerra os convites (28/11):** em `closeInvitesBetween` (`src/lib/duelChallenges.ts`), faltavam as aspas em `'duel_challenge'`. A consulta falhava e o erro era engolido, então remover um amigo não encerrava nada. Corrigido, e a falha agora vai para o log com o código (`[duel] close invites`), como nas outras consultas. Procurei o mesmo problema nas outras consultas de `src/` (`type`/`role`/`status` sem aspas): não há outro. Teste no teste-login com o `removeFriend` de verdade: duelo_bia (Emoji enviado, não aceito) → o convite some e a trava `duelinv:…` sai do Redis; duelo_caio → sai o Opening em aberto e fica o Emoji já aceito (só os não aceitos encerram); duelo_hugo (2 convites recebidos) → somem os dois. Depois, seed remontado (`scripts/seed-duel-states.mjs`).
+
+## QA (28/11)
+
+Testado pelo bot de QA: build de produção do código de 28/11 à tarde, já com a spec 19 (cópia em `next start` na 3100). Branch `teste-login`, Redis local do QA e contas `qa_*` próprias, apagadas no fim (0 restantes). A massa da @guiizitos não foi usada nesta spec. Sem prints. Medido em 1280×800 e 375×667, com mouse, toque e teclado de verdade (CDP).
+
+Os cartões (visual, os estados, 48 px/14 px, o kana no lugar das miniaturas de E2 e "Duelo enviado ✓" numa linha de E3) seguem a spec 19, que vale por cima, e foram testados lá.
+
+**✗ Falhas (2)**
+1. **"?" com o mouse: o clique fecha o balão que o hover acabou de abrir.** Quem usa mouse passa por cima do "?" (o balão abre), clica e o balão fecha. Para deixar aberto, é preciso clicar de novo. A seção E pede "fecha com um 2º clique no '?'": o 1º clique deveria fixar o balão.
+   - Reproduzir: 1280, /friends → "Duelar" → mover o mouse até o "?" e clicar. Depois do clique, `aria-expanded="false"`. O mesmo acontece no "?" da janela de desafiar do fim de jogo.
+   - Teclado e toque funcionam: Enter abre, Espaço fecha, e no celular o toque abre e o toque fora fecha.
+   - Arquivo: `src/components/DuelHelp.tsx`, no `onClick` (`setPinned(!open)` com `open = pinned || hover`). Com o hover ativo, o clique deveria fixar (`setPinned(true)`), e não alternar.
+2. **"Esse duelo já encerrou" não aparece para link de um dia que já passou.** Links de duelo dos dias 202 (ontem), 201 e 193 abrem a tela normal do convite, com "Desafio #N" e "Aceitar desafio", com e sem conta.
+   - Reproduzir: abrir `/duel?m=pistas&day=201&vs=Ana&g=🟩⬜⬜⬜⬜&w=1&id=<qualquer>`.
+   - A evidência da spec diz que esse link deveria mostrar "Esse duelo já encerrou" sem Aceitar.
+   - Causa provável: em `src/components/DuelIntro.tsx` (~linha 122), a condição `linkDay < playDay()` nunca é verdadeira, porque o `playDay()` lê o `?day` da própria URL (`src/lib/challenge.ts`).
+
+**✓ Passou**
+- **D1:** o título visível é "Duelo de hoje". O nome do amigo só aparece no `aria-label` do `<dialog>` ("Duelar com …"), nunca no texto.
+- **E1:**
+  - A janela abre direto nos cartões, sem o bloco fixo.
+  - O "?" recebe o foco ao abrir, mas o balão fica fechado.
+  - Enter abre, Espaço fecha, Esc fecha só o balão e o 2º Esc fecha a janela. Hover abre e sair fecha. Clique fora fecha.
+  - No celular, o toque abre e o balão fica dentro da tela (borda direita em 292 px).
+- **"?" em grape nas duas janelas:** aberto, o "?" e o balão são rgb(75, 43, 214), na janela "Duelo de hoje" e no fim de jogo.
+- **Passo 2 do "?":** "Enviar duelo avisa seu amigo, que tem até meia-noite para jogar o mesmo desafio e superar você." Mais os passos 1 e 3 e a linha do "Copiar link".
+- **Enviado:** "Duelo enviado ✓", sem contagem, desativado e com cor cheia.
+- **C, prazo até meia-noite:**
+  - `expires_at` = 03:00 UTC do dia seguinte (meia-noite de Brasília) e a trava do Redis com TTL até lá (30925 s para 30926 s faltando).
+  - A diferença de 5 s no `expires_at` vem do relógio desta máquina, que está 5 s atrás do banco (medido). Na Vercel o relógio é sincronizado.
+  - O POST válido devolve `expiresIn` em segundos até a meia-noite. Convite de um dia que já acabou = 410.
+- **D2 (com o prazo encurtado no banco, como o `DUEL_INVITE_SECONDS` faria):** o convite fica visível no cartão "Desafios" e some sozinho no fim do prazo (21 s para ~22 s), sem recarregar.
+- **D3:** com Bia fora na hora do envio, ao entrar no mesmo dia ela vê "… te desafiou no Pistas #203", "o placar aparece depois que você jogar · até meia-noite" e a bolinha no Menu.
+- **D4:**
+  - O link do convite vencido abre como link comum ("Aceitar desafio", sem "Esse convite de duelo expirou"). Dá para jogar, e o resultado vai para a conta ligado a quem desafiou, sem gravar aceite do convite.
+  - O mesmo link aberto por outra conta, ou sem conta, também abre normal.
+- **D5:**
+  - Remover o amigo pela tela encerra os convites não aceitos nos dois sentidos e mantém o aceito (3 convites → 1, o aceito).
+  - As travas do Redis saem (`duelinv:…` de cada lado: 1 → 0). O convite some para quem recebeu.
+- **A4:** em 375×667 a janela rola por dentro (`overflow-y: auto`, 778 px de conteúdo em 635 px). O último cartão aparece inteiro e não há rolagem lateral.
+- **Segurança das rotas:**
+  - Convite: sem sessão 401, outra origem 403, não amigo 403, placar inventado 409, um por amigo/modo/dia (409 `pending`).
+  - Aceite: sem sessão 401, outra origem 403, quem não recebeu 404.
+  - GET sem sessão 401; outra conta não vê os convites alheios.
+- **D6:** `tsc`, `npm test` (9 suítes, com o `check-invite`), `check:data` e o build passam.
+
+~~Não aprovada: 2 itens (o clique do "?" com o mouse e "Esse duelo já encerrou").~~ Os dois foram corrigidos: veja o reteste abaixo.
+- **Falhas do QA (28/11), corrigidas:**
+  - **"?" com o mouse (`DuelHelp.tsx`):** com o balão aberto só pelo hover, o 1º clique agora fixa o balão (ele continua aberto ao tirar o mouse) e o 2º fecha. No toque e no teclado não há hover: o clique, Enter e Espaço abrem e fecham direto, como antes. Vale para as duas janelas.
+  - **"Esse duelo já encerrou":** a regra real é que um link de dia passado abre e é jogado como o desafio daquele dia (arquivo). O `playDay()` aceita o `?day` do link e o `readChallenge` aceita o dia, então abrir o #202 com "Aceitar desafio" está certo. O placar vale no duelo por link (respostas no Redis por 14 dias). Na conta (`link_duels`), só entra o duelo do dia ±1.
+  - A condição antiga (`linkDay < playDay()`) nunca era verdadeira, porque o `playDay()` vinha do próprio `?day`. Agora o "encerrou" aparece quando o link comum também não vale: `dailyNumber() - day >= LINK_DAYS` (14, `src/lib/challenge.ts`), comparando com o dia de hoje. O link do dia D vale até D + 13; hoje (#203), o #189 encerra e o #190 abre.
+  - O texto de ajuda passou a "O link de um duelo vale por 14 dias. Jogue o de hoje.". O texto anterior ("só para link de um dia que já passou" / "valem só no dia do desafio") estava errado.
+  - "Duelo apagado" não dá para saber no navegador sem consultar o servidor (um duelo sem respostas não tem nada no Redis), então fica de fora.
+  - `npx tsc --noEmit` sem erros; `npm test` passa (9 suítes). Sem navegador: QA confere de novo o "?" com mouse e os links #202 (abre) e #189 (encerrou).
+
+### Reteste (28/11)
+
+Build de produção novo (cópia em `next start` na 3100), contas `qa_*` apagadas no fim (0 restantes). A @guiizitos não foi usada. Medido em 1280×800 e 375×667, com mouse, toque e teclado de verdade (CDP). `tsc`, `npm test` (9 suítes, com o `check-invite`) e o build passam.
+
+- **"?" com o mouse, nas duas janelas ("Duelo de hoje" e desafiar do fim de jogo):**
+  - O hover abre; o 1º clique fixa e o balão fica aberto ao tirar o mouse; o 2º clique fecha (`aria-expanded`: true → true → true → false).
+  - Fixado, o clique fora fecha e a janela continua. O balão é grape rgb(75, 43, 214).
+- **Teclado:**
+  - O foco automático da janela "Duelo de hoje" vai para o "?" e o balão fica fechado. No fim de jogo, o "?" também não abre sozinho.
+  - Enter abre, Espaço fecha, Esc fecha só o balão, e o 2º Esc fecha a janela.
+- **Toque (375):** o toque abre o balão grape; o toque fora (ou o Esc) fecha e a janela continua.
+- **Links de dias passados (regra de 14 dias, `LINK_DAYS`), com e sem conta:**
+  - O #202 e o #190 abrem com "Aceitar desafio". O #202 aceito abre o jogo daquele dia ("Modo Pistas · desafio #202").
+  - O #189 e o #183 mostram "Esse duelo já encerrou" e "O link de um duelo vale por 14 dias. Jogue o de hoje.", sem Aceitar.
+- **D4 de novo:** o link de um convite vencido abre como link comum ("Aceitar desafio", sem "expirou"). Dá para jogar, e o resultado vai para a conta ligado a quem desafiou, sem gravar aceite do convite.
+
+Aprovada pelo QA em 28/11/2026.

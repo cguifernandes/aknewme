@@ -232,6 +232,37 @@ export async function notifyAnswered(me: string, duelId: string) {
 }
 
 /**
+ * Quem mandou cancela o convite (specs/login-duelo/20-convite-rapido-e-cancelar.md, B): apaga só o convite de `me` para
+ * `friend` naquele modo e dia que ainda espera (não aceito, no prazo) e solta a trava do Redis; dá para mandar de novo na
+ * hora. A partida de quem mandou (link_duels) fica. "accepted" = o amigo já abriu pelo "Jogar" (não dá para cancelar);
+ * "not_found" = não há convite esperando (já venceu, já foi cancelado, ou nunca houve).
+ */
+export async function cancelDuelChallenge(
+  me: string,
+  friend: string,
+  mode: GameMode,
+  day: number,
+): Promise<"ok" | "accepted" | "not_found"> {
+  const gone = await rows(
+    `DELETE FROM notifications WHERE user_id = $1 AND actor_id = $2 AND type = 'duel_challenge' AND mode = $3 AND day = $4
+       AND accepted_at IS NULL AND expires_at > now()
+     RETURNING id`,
+    [friend, me, mode, day],
+  );
+  if (gone.length) {
+    const r = await kv();
+    await r?.del(lockKey(me, friend, mode, day)).catch(() => {});
+    return "ok";
+  }
+  const [acc] = await rows(
+    `SELECT 1 FROM notifications WHERE user_id = $1 AND actor_id = $2 AND type = 'duel_challenge' AND mode = $3 AND day = $4
+       AND accepted_at IS NOT NULL LIMIT 1`,
+    [friend, me, mode, day],
+  );
+  return acc ? "accepted" : "not_found";
+}
+
+/**
  * Remover amigo (spec 18): solta a trava do Redis e encerra os convites abertos (não aceitos) entre os dois, nos dois
  * sentidos. Nunca falha (a amizade já foi desfeita).
  */

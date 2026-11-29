@@ -26,6 +26,8 @@ const NICK_MAX = 20;
 const TILES = new Set(["🟩", "🟨", "🟥", "⬛", "🟪", "⬜"]);
 /** O que /api/duel aceita: código de 10 letras/números e os quadradinhos do resultado. */
 export const DUEL_ID = /^[a-z0-9]{10}$/;
+/** Quantos dias o link de um duelo vale (as respostas ficam 14 dias no Redis: /api/duel). Do dia D, vale até D + 13. */
+export const LINK_DAYS = 14;
 export const DUEL_TILES = TILES;
 
 export const isHit = (t: string) => t === "🟩" || t === "🟨";

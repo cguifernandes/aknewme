@@ -47,6 +47,12 @@ export const DUEL_TEXT = {
   /** embaixo do "Jogue agora": o duelo só sai depois de jogar */
   unlocksLater: "o duelo libera depois",
   copyLink: "Copiar link",
+  /** quem mandou cancela o convite que ainda espera (spec 20, UI) */
+  cancelButton: "Cancelar convite",
+  cancelMode: (mode: string) => `Cancelar convite no ${mode}`,
+  cancelling: "Cancelando",
+  cancelled: "Convite cancelado. Você pode enviar de novo.",
+  cancelError: "Não deu para cancelar. Tente de novo.",
   linkCopied: "Link copiado!",
   /** cartão no topo de /friends com os convites (uma linha por pessoa) e as respostas */
   noticesTitle: "Desafios",
@@ -67,9 +73,9 @@ export const DUEL_TEXT = {
   /** partida antiga, sem as jogadas guardadas: o duelo não vai para a conta */
   unverified: "Este resultado não pôde ser conferido e fica só neste aparelho.",
   seeScore: "Ver placar",
-  /** na tela do duelo, quando nem o link comum daquele duelo pode mais ser jogado (o dia acabou) */
+  /** na tela do duelo, quando nem o link comum daquele duelo vale mais (passou de LINK_DAYS dias, challenge.ts) */
   ended: "Esse duelo já encerrou",
-  endedHint: "Os duelos valem só no dia do desafio. Jogue o de hoje.",
+  endedHint: "O link de um duelo vale por 14 dias. Jogue o de hoje.",
 } as const;
 
 /** "1:59" a partir dos segundos que faltam */

@@ -2,13 +2,14 @@ import { cleanNick, DUEL_ID } from "@/lib/challenge";
 import {
   acceptDuelChallenge,
   acceptLateWithGame,
+  cancelDuelChallenge,
   sendDuelChallenge,
   sentChallengeModes,
 } from "@/lib/duelChallenges";
 import { dailyNumber, type GameMode } from "@/lib/game";
 import { saveLinkDuel } from "@/lib/linkDuels";
 import { parseMoves, replay, sameResult } from "@/lib/replay";
-import { fail, json, readJson, requireUser, safe } from "@/lib/session";
+import { fail, json, noContent, readJson, requireUser, safe } from "@/lib/session";
 import { UUID_RE } from "@/lib/users";
 
 // Desafio a um amigo por notificação (specs/login-duelo/15-desafio-por-notificacao.md).
@@ -21,6 +22,9 @@ import { UUID_RE } from "@/lib/users";
 // PATCH { duelId, mode?, day?, moves?, claimed? }: quem recebeu abriu pelo "Jogar" (aceita). No prazo 200; depois do
 //   prazo 410 expired, a não ser que venham as jogadas válidas daquele modo e dia (quem já jogou: o servidor recalcula
 //   e o placar tem de bater); sem convite 404.
+// DELETE { friend, mode, day }: quem mandou cancela o convite que ainda espera (specs/login-duelo/20, B). Só o próprio
+//   (actor = eu); solta a trava do Redis. 204 cancelado; 409 accepted (o amigo já abriu pelo "Jogar"); 404 not_found
+//   (já venceu, já cancelado ou nunca houve); 400 inválido. Sessão, mesma origem e limite do grupo "duel-challenges".
 // GET ?friend=<id>&day=N → { sent: [{ mode, status: "pending" | "accepted", remaining }] }: os convites do dia para esse
 //   amigo (os expirados não contam), para a janela mostrar "Duelo enviado · 1:59" com o tempo do servidor.
 
@@ -96,6 +100,19 @@ export const PATCH = safe(async (req: Request) => {
       return fail(410, "expired");
   }
   return json({ accepted: true });
+});
+
+export const DELETE = safe(async (req: Request) => {
+  const me = await requireUser(req, "duel-challenges");
+  if (me instanceof Response) return me;
+  const b = await readJson(req);
+  const { friend, mode, day } = b ?? {};
+  if (typeof friend !== "string" || !UUID_RE.test(friend) || !MODES.includes(mode as GameMode) || !Number.isInteger(day) || (day as number) < 1)
+    return fail(400, "invalid");
+  const out = await cancelDuelChallenge(me.id, friend, mode as GameMode, day as number);
+  if (out === "accepted") return fail(409, "accepted");
+  if (out === "not_found") return fail(404, "not_found");
+  return noContent();
 });
 
 export const GET = safe(async (req: Request) => {

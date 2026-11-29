@@ -7,6 +7,7 @@ import {
   DUEL_RULE,
   initials,
   isOwnDuel,
+  LINK_DAYS,
   loadNick,
   readChallenge,
   saveNick,
@@ -15,11 +16,11 @@ import {
 } from "@/lib/challenge";
 import { challengeLine } from "@/lib/endcard";
 import {
+  dailyNumber,
   dayLabel,
   getDailyResult,
   MODE_LABEL,
   MODE_PATH,
-  playDay,
   type GameMode,
 } from "@/lib/game";
 import { api } from "@/lib/account";
@@ -84,7 +85,7 @@ export default function DuelIntro() {
     { mode: GameMode; c: Challenge } | null | undefined
   >(undefined);
   const [nick, setNick] = useState("");
-  /** link de um dia que já passou: "Esse duelo já encerrou" no lugar de "Esse desafio não abriu" */
+  /** link de mais de LINK_DAYS dias: "Esse duelo já encerrou" no lugar de "Esse desafio não abriu" */
   const [ended, setEnded] = useState(false);
   /** Logado: aceita com o nome da conta, sem o campo de apelido (15-desafio-por-notificacao.md, pedido do dono) */
   const account = useAccount();
@@ -118,19 +119,15 @@ export default function DuelIntro() {
     // quem desafiou abriu o próprio link: vai para o jogo do modo, onde a janela de fim mostra quem respondeu
     if (MODES.includes(m) && isOwnDuel(q.get("id")))
       return location.replace(`${MODE_PATH[m]}?day=${q.get("day")}`);
-    const c = readChallenge();
-    // link bem formado de um dia que já passou: nem o link comum pode mais ser jogado ("Esse duelo já encerrou")
+    // Link de um dia passado abre e é jogado como o desafio daquele dia (arquivo), por LINK_DAYS dias: o convite por
+    // notificação vencido vira esse link comum (spec 18, D4). Passou disso, nem o link comum vale: "Esse duelo já
+    // encerrou". Compara com o dia de hoje (dailyNumber), não com o playDay(), que já vem do ?day do próprio link.
     const linkDay = Number(q.get("day"));
-    if (
-      MODES.includes(m) &&
-      !c &&
-      q.get("vs") &&
-      q.get("g") &&
-      Number.isInteger(linkDay) &&
-      linkDay > 0 &&
-      linkDay < playDay()
-    )
+    if (MODES.includes(m) && q.get("vs") && q.get("g") && Number.isInteger(linkDay) && linkDay > 0 && dailyNumber() - linkDay >= LINK_DAYS) {
       setEnded(true);
+      return setState(null);
+    }
+    const c = readChallenge();
     if (!MODES.includes(m) || !c) return setState(null);
     setState({ mode: m, c });
     if (getDailyResult(m)) return setPlaying(true); // já jogou: direto para a comparação

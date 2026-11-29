@@ -15,7 +15,8 @@ import {
   type GameMode,
 } from "@/lib/game";
 import { RESCUE_SCORE } from "@/lib/stats";
-import FriendChallengeButton, { CARD_FOCUS, CARD_FOOT, CARD_MAIN, type Invite } from "./account/FriendChallengeButton";
+import { cardView, type Invite } from "@/lib/duelCard";
+import FriendChallengeButton, { CARD_FOCUS, CARD_FOOT, CARD_MAIN } from "./account/FriendChallengeButton";
 import Skeleton from "./Skeleton";
 import { LIME_DARKEN } from "./buttons";
 import ChallengeButton from "./ChallengeButton";
@@ -170,6 +171,11 @@ export default function ChallengeModes({
           const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
           const nameId = `${uid}-${m}-name`;
           const stateId = `${uid}-${m}-state`;
+          const playId = `${uid}-${m}-play`;
+          const hasGame = !!r && tiles.length > 0;
+          const invite = sent?.find((s) => s.mode === m);
+          // o convite do servidor vale mais que o jogo deste aparelho (spec 20): sem jogo aqui, o convite aparece igual
+          const view = cardView(hasGame, invite, sent === null);
           return (
             <li key={m} className="flex">
               <section
@@ -181,7 +187,7 @@ export default function ChallengeModes({
                 <h3 id={nameId} className="font-display text-2xl leading-tight font-extrabold text-white">
                   {MODE_LABEL[m]}
                 </h3>
-                {r && tiles.length > 0 && sent === null ? (
+                {view === "loading" ? (
                   // o estado ainda não chegou: a linha, o botão e o link no lugar, sem "Enviar duelo" falso
                   <div role="status" aria-label="Carregando" className="flex flex-1 flex-col">
                     <span id={stateId} className="mt-1 flex min-h-[2lh] items-start text-sm">
@@ -194,16 +200,22 @@ export default function ChallengeModes({
                       </span>
                     </div>
                   </div>
-                ) : r && tiles.length > 0 ? (
+                ) : view === "duel" ? (
                   <FriendChallengeButton
                     friend={friend}
                     mode={m}
                     tiles={tiles}
-                    won={r.won}
-                    invite={sent!.find((s) => s.mode === m)}
+                    won={!!r?.won}
+                    hasGame={hasGame}
+                    invite={invite}
                     stateId={stateId}
-                    resultLine={resultLine(m, r)}
+                    resultLine={r ? resultLine(m, r) : DUEL_TEXT.stateNotPlayed}
                     onPending={(sec) => setWaitUntil(Date.now() + sec * 1000)}
+                    onCancelled={() => {
+                      // o convite saiu: sem jogo aqui, o cartão volta a "não jogou aqui" (e o foco vai para o "Jogue agora")
+                      setSent((list) => list?.filter((s) => s.mode !== m) ?? list);
+                      if (!hasGame) requestAnimationFrame(() => document.getElementById(playId)?.focus());
+                    }}
                   />
                 ) : (
                   <>
@@ -212,6 +224,7 @@ export default function ChallengeModes({
                     </p>
                     <div className="mt-auto pt-4">
                       <Link
+                        id={playId}
                         href={MODE_PATH[m]}
                         // não jogado: o lime que escurece (LIME_DARKEN); o duelo sai depois de jogar
                         aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}

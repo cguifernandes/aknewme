@@ -38,3 +38,27 @@ Estado: **pedido do dono, aprovado (28/11)**. Direto ao Dev, depois QA.
 - **Janela "Duelar com" (`ChallengeModes`):** ao voltar para a aba ou ganhar foco, relê o estado dos modos (além da consulta de 4 s que já existia com convite esperando).
 - **Custo:** por consulta de versão, 1 ida ao Redis (limite) e 2 consultas curtas ao banco (usuário e versão, nos índices `user_id`/`rival_id`); a lista só é relida quando algo mudou. No `teste-login` (só leitura), a versão da @guiizitos veio em ~370 ms na 1ª chamada, contando a conexão.
 - **Checagens:** `npx tsc --noEmit` sem erros; `npm test` passa (check-replay 35, check-streak, check-catalog 5, check-hl 7, check-handle 6, check-pagination, check-live 2, check-races 3). Sem build, navegador e prints: A1–A6 com duas contas ficam para o QA.
+
+## QA (28/11)
+
+Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), branch `teste-login`, Redis local do QA e contas `qa_*` próprias (Ana, Bia, Caio e mais 10 amigos, para ter paginação), apagadas no fim (0 restantes). A massa da @guiizitos não foi usada. Sem prints. Medido em 1280×800 e 375×667, com os duelos jogados de verdade no navegador. A visibilidade da aba foi simulada no próprio navegador (`visibilityState` + `visibilitychange`).
+
+- **A1:** Ana com /friends aberto manda o duelo; Caio joga e termina. Sem recarregar e sem nenhuma navegação, a linha de Caio passa a "1 x 0 · Você lidera" com "Último duelo agora há pouco", dentro da consulta de 20 s.
+- **A2:** com a aba escondida, Bia termina o duelo. Ao voltar para a aba, a linha dela atualiza em 0,3 s.
+- **A3:** um desafio recebido com /friends aberto aparece sozinho no cartão "Desafios", em 46–47 s (pela consulta de notificações de 60 s). Aceito em outro aparelho, o cartão some na hora em que a página ganha foco.
+- **A4:**
+  - Sem duelo em aberto, nenhuma consulta em 45 s.
+  - Com duelo em aberto, uma consulta a cada ~20 s (19 s e 39 s em 1280; 16 s e 36 s em 375).
+  - Com a aba escondida, nenhuma consulta em 46 s.
+  - Quando o último duelo termina, a consulta para (0 em 45 s).
+- **A5:**
+  - Sem Loading na lista, mesma página (1) e o "⋯" aberto e a confirmação de remover continuam abertos durante a atualização.
+  - Em 1280 a altura da lista não muda (702 px). Em 375 ela cresce 14 px (1222 → 1236) porque a linha do amigo ganha o placar e o "Último duelo". É conteúdo novo, não um pulo de carregamento.
+- **A6 (`GET /api/link-duels/version`):**
+  - Sem sessão = 401; outra origem = 403.
+  - Com sessão, devolve só `{ version, open }`, sem nomes, @ ou e-mail. Outra conta recebe a própria versão (vazia), nunca a de Ana.
+  - Limite: a 21ª chamada no minuto = 429.
+- **Trocas de aba seguidas (extra):** 30 trocas em ~60 s fizeram 29 consultas (no máximo 1 a cada 2 s) e 9 delas deram 429. A tela não mostrou erro. Passado o minuto, voltar para a aba atualizou o placar normalmente.
+- **A7:** `tsc`, `npm test` (9 suítes), `check:data` e o build passam.
+
+Aprovada pelo QA em 28/11/2026.

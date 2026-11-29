@@ -48,7 +48,7 @@ Ordem de prioridade: convite primeiro, depois o resultado.
 | **Enviado (esperando)** | "Duelo enviado · esperando" | "Duelo enviado ✓", `bg-lime-deep text-ink disabled-full`, desativado | "Copiar link" ativo | o prazo fica no "?" (passo 2 do "Como funciona") |
 | **Aceito (jogando)** | "Aceitou · jogando" | "Duelo aceito", `bg-lime-deep`, desativado a 60% | "Copiar link" desativado a 60% | — |
 | **Ver placar** (amigo terminou) | "Amigo terminou" | "Ver placar", `LIME_DARKEN`; abre o duelo em Duelos (`openDuelsFromHref`) | sem link | — |
-| **Erro** | a linha de estado vira o aviso de erro (chip) | "Enviar duelo" de novo (branco), para tentar outra vez | "Copiar link" ativo | aviso fica até a próxima ação |
+| **Erro** | a mesma (ex.: "Você fez 4/5"); não é substituída | "Enviar duelo" de novo (branco), para tentar outra vez | aviso embaixo do botão, menor (chip `bg-danger text-white text-xs`, `role="alert"`), e o "Copiar link" ativo logo abaixo (ordem: botão → erro → link) | aviso fica até a próxima ação (ajuste do dono, 28/11) |
 | **Carregando** | skeleton de uma linha | skeleton de 48 px, mesma largura | skeleton de uma linha | `role="status"`, `aria-label="Carregando"` |
 | **Link copiado** | a mesma | a mesma | "Link copiado! ✓" por 2,5 s | `aria-live` polite |
 
@@ -213,3 +213,54 @@ Implementado pelo Dev seguindo a seção 9 (decisões fechadas). Sem build, nave
     - Desafios: gabi (Pistas) e hugo (Emoji e Opening).
 - **Checagens:** `npx tsc --noEmit` sem erros. `npm test` passa nas 9 suítes: check-replay 35, check-streak, check-catalog 5, check-hl 7, check-handle 6, check-pagination, check-live 2, check-races 3, check-invite 4.
 - **Tamanho dos arquivos:** `ChallengeModes.tsx` com 238 linhas e `FriendChallengeButton.tsx` com 225, abaixo de 500.
+- **Ajuste do dono (28/11), erro e "Não deu para conferir sua partida de hoje.":**
+  - O erro não substitui mais a linha de estado. Ele fica embaixo do botão, num chip `bg-danger text-white text-xs` com `role="alert"` e `aria-describedby` no botão, até a próxima ação. A ordem é botão → erro → "Copiar link".
+  - Esse texto vem de `invalid_moves` (400) ou `mismatch` (409): o servidor refaz a partida com as jogadas que o navegador mandou e recusa quando elas não fecham com o placar.
+  - Conferido: as partidas de hoje salvas na conta (Emoji hamjbgplgi e Opening wtr6z2vvxc) passam no `parseMoves`/`replay`/`sameResult`. Os 6 trechos do `--local`, executados como no console e enviados como no POST, também passam. Desde o seed não houve envio que desse certo. Logo, o que falhou foram as jogadas guardadas no navegador do dono para Emoji e Opening, que não fecham com o resultado guardado. É o que acontece quando o localStorage é mexido em parte: o resultado apagado e as jogadas mantidas fazem a partida nova ser somada à antiga.
+  - Correção em `FriendChallengeButton.send`: antes de enviar, a partida do aparelho é conferida com as mesmas regras do servidor (`replay.ts`). Se não fecha, o duelo vai sem as jogadas e o servidor usa a partida já salva na conta com esse id; sem ela, o aviso é "Não deu para preparar o duelo". O servidor continua conferindo tudo.
+  - O roteiro 19 ganhou o diagnóstico e como evitar.
+  - `npx tsc --noEmit` sem erros e `npm test` passa (9 suítes). Sem navegador.
+
+## QA (28/11)
+
+Testado pelo bot de QA: build de produção do código de 28/11 à tarde, já com o erro embaixo do botão e a conferência da partida antes de enviar (cópia em `next start` na 3100). Branch `teste-login`, na conta @guiizitos com a massa `duelo_*` do `seed-duel-states.mjs` (como no roteiro 19). Os resultados do aparelho vieram dos trechos do `--local` e o `--finish`/`--unfriend` foram usados ao vivo. Medido em 1280×800, 768×900 e 375×667. Sem prints. Valem as decisões da seção 9.
+
+No fim, as partidas que o teste criou na conta @guiizitos foram apagadas e o seed foi remontado. O `--status` ficou igual ao de antes, com 26 notificações e 6 partidas na conta, como na foto tirada antes.
+
+- **C1:**
+  - Cartões grape rgb(75, 43, 214), `rounded-3xl` (24 px), com sombra, `overflow: hidden` e o kana apagado (絵文字, 主題歌, ヒント).
+  - O nome do modo fica em branco. A linha de estado fica em lavender rgb(217, 207, 252), 5,5:1 sobre o grape.
+  - Sem o mini-ícone, como decidido no item 1.
+- **C2, os 9 estados:**
+  1. Não jogado: "Ainda não jogou hoje", "Jogue agora" lime com 48 px e "o duelo libera depois" em lavender.
+  2. Pode enviar: "Enviar duelo" branco (o sweep lime no hover), 48 px e 14 px; "Copiar link" é um `<button>` sublinhado branco com 44 px.
+  3. Enviando: spinner, `aria-busy`, 60% e cursor `progress`, na mesma largura.
+  4. Enviado: "Duelo enviado · esperando" e "Duelo enviado ✓" lime-deep com cor cheia (`disabled-full`), numa linha e sem cortar nas 3 larguras; "Copiar link" ativo.
+  5. Aceito: "Aceitou · jogando", "Duelo aceito ✓" a 60% e "Copiar link" a 60%, desativado.
+  6. Ver placar: "Amigo terminou" e "Ver placar" lime, sem link embaixo. Abre a janela Duelos no lugar. Ao vivo (`--finish` com a janela aberta), "Aceitou · jogando" vira "Amigo terminou" em 2,7 s.
+  7. Erro (`--unfriend` com a janela aberta):
+     - o chip danger rgb(194, 37, 92), branco sobre danger 5,7:1, mostra "Vocês não são mais amigos." com `role=alert`, embaixo do botão, na ordem botão → erro → link;
+     - a linha de estado continua; o botão aponta para o chip (`aria-describedby`) e volta a "Enviar duelo" branco;
+     - 6 s depois o erro continua; a próxima ação (Copiar link) tira o erro.
+  8. Carregando: esqueletos com `role=status` e `aria-label="Carregando"`.
+  9. Link copiado: "Link copiado! ✓" por ~2,5 s (`aria-live=polite`), com o link `/duel?m=opening…` na área de transferência.
+- **C3:** nenhum texto visível traz o nome do amigo; o nome só aparece no `aria-label` "Duelar com …".
+- **C4:** Emoji "Você fez 4/5"; Opening "Você acertou em 2s" e "Você acertou com resgate"; Pistas "Você acertou com 2 pistas"; derrotas "Não foi dessa vez". Com convite, a linha do convite vem antes.
+- **C5:**
+  - Em 1280, a janela tem 768 px (48rem) e os cartões 229 px, lado a lado.
+  - Em 768, os 3 ficam lado a lado com 217 px. A janela tem 730 px porque a barra de rolagem da página come 15 px do `calc(100% - 2rem)`.
+  - "Duelo enviado ✓" fica numa linha, sem cortar.
+- **C6:** em 375, os cartões ficam empilhados; os botões têm 48 px e o link 44 px. A janela rola por dentro (778 px de conteúdo em 635 px) e o último cartão aparece inteiro. Sem rolagem lateral.
+- **C7:** foco por teclado com contorno lime rgb(201, 245, 96) sobre o grape. Contrastes: branco 8,0:1, lavender 5,5:1 e branco sobre danger 5,7:1.
+- **C8:** erro com `role=alert` que fica até a próxima ação.
+- **C9:** desativados a 60%, menos "Duelo enviado ✓", que fica com cor cheia.
+- **Rótulos:** "Enviar duelo no …", "Copiar link do …", "Jogue agora no …", "Ver placar do …", "Duelo enviado no …", "Duelo aceito no …".
+- **Partida do aparelho que não fecha (mudança 2):**
+  - Com as jogadas do aparelho mexidas (resultado 5/5 com jogadas de 4/5), o botão manda sem as jogadas.
+  - Se o aparelho guarda o id do duelo já salvo na conta, o servidor usa a partida salva e fica "Duelo enviado ✓".
+  - Sem partida salva (Pistas) ou num aparelho que não conhece o id, aparece "Não deu para preparar o duelo. Tente de novo.".
+  - Jogadas inválidas mandadas direto à API continuam recusadas (400 `invalid_moves`).
+- **Sem amigo:** "Chamar pro duelo" (janela Duelos) mantém a lista branca de sempre, sem cartões grape e sem mini-ícone.
+- **C10:** `tsc`, `npm test` (9 suítes), `check:data` e o build passam.
+
+Aprovada pelo QA em 28/11/2026.

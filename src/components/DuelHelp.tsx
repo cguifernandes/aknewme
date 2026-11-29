@@ -13,7 +13,8 @@ const STEPS = [
 
 /**
  * Ícone "?" do duelo, do mesmo tamanho do "Fechar": abre o passo a passo num balão grape.
- * Abre com o mouse em cima (só mouse) ou por estado: clique/toque e Enter/Espaço abrem e fecham (aria-expanded).
+ * Abre com o mouse em cima (só mouse) ou por estado: clique/toque e Enter/Espaço abrem e fecham (aria-expanded); com o
+ * balão aberto pelo hover, o 1º clique fixa e o 2º fecha.
  * Receber o foco não abre: o showModal da janela põe o foco no "?" e o balão fica fechado. Esc fecha só o balão (sem
  * fechar a janela em volta) e clique fora fecha. `steps`/`foot`: o passo a passo de quem usa (padrão: o do duelo por
  * link do fim de jogo); a janela "Duelo de hoje" passa o seu (spec 18, E). Sem animação: aparece e some na hora.
@@ -64,9 +65,10 @@ export default function DuelHelp({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => {
-          // clique com o balão aberto pelo hover fecha (até o mouse sair e voltar)
-          setPinned(!open);
-          setHover(false);
+          // aberto só pelo hover: o clique fixa (continua aberto ao tirar o mouse); fixado: o clique fecha. Toque e
+          // teclado não têm hover: abrem e fecham direto
+          if (pinned) setHover(false);
+          setPinned(!pinned);
         }}
         className={`flex size-8 items-center justify-center rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape ${
           open ? "border-grape bg-grape text-white" : "border-track bg-white text-grape"

@@ -37,7 +37,10 @@ export type NotificationItem = {
 export type NotifyState = { unread: number; items: NotificationItem[] };
 
 export const NOTIFY_EVENT = "aknewme:notifications";
-export const POLL_MS = 60_000;
+/** Com a aba visível, de quanto em quanto consulta (spec 20: o convite de duelo chega em até ~15 s) */
+export const POLL_MS = 15_000;
+/** Voltar para a aba e ganhar foco costumam vir juntos: uma consulta só dentro deste intervalo */
+const WAKE_GAP_MS = 2_000;
 const EMPTY: NotifyState = { unread: 0, items: [] };
 
 /** A frase de cada notificação, montada aqui (o banco guarda só ids e o tipo). */
@@ -82,6 +85,8 @@ export function notificationAction(n: NotificationItem): {
 
 let state: NotifyState = EMPTY;
 let timer: ReturnType<typeof setInterval> | null = null;
+/** quando começou a última consulta (o relógio da aba): evita consultas grudadas */
+let lastAt = 0;
 /** ids já vistos nesta página; null até a 1ª consulta (o que já existia ao abrir não vira aviso). */
 let known: Set<string> | null = null;
 let onNew: ((n: NotificationItem) => void) | null = null;
@@ -141,6 +146,7 @@ export function refreshNotifications() {
 }
 
 async function refresh() {
+  lastAt = Date.now();
   const r = await api<NotifyState & { now?: string }>("/api/notifications");
   if (!r.ok) {
     if (r.status === 401) stopNotifications(); // sem sessão: para de consultar
@@ -159,22 +165,27 @@ async function refresh() {
 }
 
 /**
- * Começa a consultar (uma vez por página, só com conta): agora e a cada 60 s com a aba visível; ao voltar para a aba,
- * consulta na hora. `toast` recebe cada notificação nova que chega com o site aberto.
+ * Começa a consultar (uma vez por página, só com conta): agora e a cada 15 s com a aba visível (aba escondida não
+ * consulta); ao voltar para a aba ou a janela ganhar foco, na hora (uma vez só se os dois vierem juntos). O intervalo
+ * pula a vez se uma consulta acabou de sair (ex.: a de voltar para a aba). Por aba, ~4 por minuto: com 2 abas e as
+ * consultas ao voltar, sobra no limite de 20/min do grupo "notifications" (o marcar como lida tem grupo próprio).
+ * `toast` recebe cada notificação nova que chega com o site aberto.
  */
 export function startNotifications(toast: (n: NotificationItem) => void) {
   onNew = toast;
   if (timer) return;
   void refresh();
-  timer = setInterval(
-    () => document.visibilityState === "visible" && void refresh(),
-    POLL_MS,
-  );
+  timer = setInterval(() => {
+    if (document.visibilityState === "visible" && Date.now() - lastAt >= POLL_MS - 1_000) void refresh();
+  }, POLL_MS);
   document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onVisible);
 }
 
-const onVisible = () =>
-  document.visibilityState === "visible" && void refresh();
+/** Voltou para a aba ou a janela ganhou foco: consulta na hora, uma vez só se os dois eventos vierem juntos */
+const onVisible = () => {
+  if (document.visibilityState === "visible" && Date.now() - lastAt >= WAKE_GAP_MS) void refresh();
+};
 
 /** Para de consultar e esvazia (sair da conta, 401). */
 export function stopNotifications() {
@@ -182,6 +193,7 @@ export function stopNotifications() {
   timer = null;
   known = null;
   document.removeEventListener("visibilitychange", onVisible);
+  window.removeEventListener("focus", onVisible);
   set(EMPTY);
 }
 
