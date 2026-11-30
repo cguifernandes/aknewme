@@ -1,6 +1,10 @@
 import { createClient } from "redis";
+import { cleanNick } from "./challenge";
 import { rows } from "./db";
 import { EPOCH_UTC, type GameMode } from "./game";
+import { saveLinkDuel } from "./linkDuels";
+import { bumpNotifications } from "./notifyVersion";
+import type { Move, Replayed } from "./replay";
 
 // Duelo com um amigo por notificação (specs/login-duelo/15-desafio-por-notificacao.md, migrações 008 e 009). Quem
 // envia já tem a partida salva na conta como "challenger" (link_duels): a notificação leva só o id do duelo, o modo, o
@@ -28,7 +32,54 @@ export function inviteSeconds(day: number, now = Date.now()): number {
 export type ChallengeOutcome =
   | { out: "sent"; expiresIn: number }
   | { out: "pending"; retryIn: number }
-  | { out: "accepted" | "not_friend" | "no_duel" | "expired" };
+  | { out: "accepted" | "not_friend" | "no_duel" | "expired" }
+  /** o amigo já tinha a partida salva do modo e dia (spec 22, R2): o duelo fechou na hora, sem convite */
+  | { out: "answered" };
+
+/** Partida salva na conta (daily_games, spec 22), como os fechamentos usam */
+export type SavedGame = { moves: Move[]; result: Pick<Replayed, "won" | "score" | "tiles"> };
+
+/**
+ * Liga a partida salva de `friend` como resposta ao duelo `duelId` de `sender` (spec 22, R2 e R3): o placar dos dois
+ * vai para a conta (link_duels), quem mandou ganha o aviso não lido "respondeu seu duelo" e quem recebeu, o item já
+ * lido "duel_closed" (sem bolinha nova nem toast). false se já estava ligada (nada é avisado de novo).
+ */
+async function answerWithSavedGame(sender: string, friend: string, mode: GameMode, day: number, duelId: string, game: SavedGame) {
+  const [u] = await rows<{ n: string | null }>("SELECT coalesce(name, handle) AS n FROM users WHERE id = $1", [friend]);
+  const nick = cleanNick(u?.n ?? "") || "Alguém";
+  const out = await saveLinkDuel(friend, { duelId, role: "responder", mode, day, player: null, nick, moves: game.moves, result: game.result });
+  if (out !== "saved") return false;
+  await rows(
+    `INSERT INTO notifications (user_id, type, actor_id, mode, day, duel_id, read_at)
+     VALUES ($1, 'duel_answered', $2, $3, $4, $5, NULL), ($2, 'duel_closed', $1, $3, $4, $5, now())`,
+    [sender, friend, mode, day, duelId],
+  );
+  await bumpNotifications([sender, friend]);
+  return true;
+}
+
+/**
+ * R3 (spec 22): `me` salvou a partida de `mode` e `day` por outro caminho (sem o "Jogar" do convite). Fecha todos os
+ * convites esperando desse modo e dia para ele (um por remetente): aceita, solta a trava e liga a mesma partida como
+ * resposta a cada duelo. Convite vencido não fecha (spec 22, "casos em que NÃO fecha").
+ */
+export async function closePendingInvites(me: string, mode: GameMode, day: number, game: SavedGame) {
+  const open = await rows<{ actor_id: string; duel_id: string }>(
+    `UPDATE notifications SET accepted_at = now(), read_at = coalesce(read_at, now())
+     WHERE user_id = $1 AND type = 'duel_challenge' AND mode = $2 AND day = $3 AND accepted_at IS NULL AND expires_at > now()
+       AND duel_id IS NOT NULL
+     RETURNING actor_id, duel_id`,
+    [me, mode, day],
+  );
+  if (!open.length) return 0;
+  const r = await kv();
+  for (const o of open) {
+    await r?.del(lockKey(o.actor_id, me, mode, day)).catch(() => {});
+    await answerWithSavedGame(o.actor_id, me, mode, day, o.duel_id, game);
+  }
+  await bumpNotifications(me); // o convite sai do cartão "Desafios" dele
+  return open.length;
+}
 
 const REDIS_URL = process.env.KV_REDIS_URL;
 const newClient = () =>
@@ -78,6 +129,18 @@ export async function sendDuelChallenge(
 ): Promise<ChallengeOutcome> {
   const secs = inviteSeconds(day);
   if (secs <= 0) return { out: "expired" }; // o dia do desafio já acabou
+  // R2 (spec 22): o amigo já tem a partida salva desse modo e dia: sem convite; o duelo fecha na hora com ela
+  const [saved] = await rows<SavedGame>(
+    `SELECT g.moves, g.result FROM daily_games g
+     WHERE g.user_id = $1 AND g.mode = $2 AND g.day = $3
+       AND EXISTS (SELECT 1 FROM friendships WHERE user_id = $4 AND friend_id = $1 AND status = 'accepted')
+       AND EXISTS (SELECT 1 FROM link_duels WHERE duel_id = $5 AND user_id = $4 AND role = 'challenger' AND mode = $2 AND day = $3)`,
+    [friend, mode, day, me, duelId],
+  );
+  if (saved && friend !== me) {
+    await answerWithSavedGame(me, friend, mode, day, duelId, saved);
+    return { out: "answered" };
+  }
   const r = await kv();
   const key = lockKey(me, friend, mode, day);
   // a trava: um convite esperando por vez (SET NX com o prazo); dentro do prazo, diz quanto falta
@@ -115,7 +178,10 @@ export async function sendDuelChallenge(
       [friend],
     ),
   ]);
-  if (made.length) return { out: "sent", expiresIn: secs };
+  if (made.length) {
+    await bumpNotifications(friend); // o convite chega em ~3 s (spec 21)
+    return { out: "sent", expiresIn: secs };
+  }
   // não criou: o motivo
   const [ok] = await rows<{
     friend: boolean;
@@ -177,6 +243,7 @@ export async function acceptDuelChallenge(
     const r = await kv();
     for (const d of done)
       await r?.del(lockKey(d.actor_id, me, d.mode, d.day)).catch(() => {});
+    await bumpNotifications(me); // o convite aceito sai da lista nas outras abas
     return "ok";
   }
   const [n] = await rows<{ accepted: boolean }>(
@@ -208,6 +275,7 @@ export async function acceptLateWithGame(
   const r = await kv();
   for (const d of done)
     await r?.del(lockKey(d.actor_id, me, n.mode, n.day)).catch(() => {});
+  if (done.length) await bumpNotifications(me);
   return done.length > 0;
 }
 
@@ -216,19 +284,22 @@ export async function acceptLateWithGame(
  * ("Bia respondeu seu duelo no Emoji"). Uma vez só por duelo. Nunca falha (o placar já foi salvo).
  */
 export async function notifyAnswered(me: string, duelId: string) {
-  await rows(
+  const made = await rows<{ user_id: string }>(
     `INSERT INTO notifications (user_id, type, actor_id, mode, day, duel_id)
      SELECT n.actor_id, 'duel_answered', n.user_id, n.mode, n.day, n.duel_id FROM notifications n
      WHERE n.user_id = $1 AND n.type = 'duel_challenge' AND n.duel_id = $2
        AND NOT EXISTS (SELECT 1 FROM notifications a WHERE a.user_id = n.actor_id AND a.actor_id = $1 AND a.type = 'duel_answered' AND a.duel_id = $2)
-     LIMIT 1`,
+     LIMIT 1
+     RETURNING user_id`,
     [me, duelId],
-  ).catch((e) =>
+  ).catch((e) => {
     console.error(
       "[notify] answered",
       (e as { code?: string })?.code ?? (e as Error)?.name,
-    ),
-  );
+    );
+    return [];
+  });
+  await bumpNotifications(made.map((m) => m.user_id)); // "respondeu seu duelo" chega em ~3 s
 }
 
 /**
@@ -252,6 +323,7 @@ export async function cancelDuelChallenge(
   if (gone.length) {
     const r = await kv();
     await r?.del(lockKey(me, friend, mode, day)).catch(() => {});
+    await bumpNotifications(friend); // o convite some do amigo em ~3 s (spec 21, C2)
     return "ok";
   }
   const [acc] = await rows(
@@ -278,4 +350,5 @@ export async function closeInvitesBetween(a: string, b: string) {
   });
   const r = await kv();
   for (const o of open) await r?.del(lockKey(o.actor_id, o.user_id, o.mode, o.day)).catch(() => {});
+  await bumpNotifications(open.map((o) => o.user_id)); // quem recebeu deixa de ver o convite
 }

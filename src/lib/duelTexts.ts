@@ -66,10 +66,12 @@ export const DUEL_TEXT = {
   invited: (who: string, mode: string, day: number) => `${who} quer duelar com você no ${mode} #${day}.`,
   answered: (who: string, mode: string) => `${who} respondeu seu duelo no ${mode}. Veja o placar.`,
   play: "Jogar",
-  /** quem recebe já tem o resultado daquele modo no aparelho: vai direto à comparação */
-  alreadyPlayed: "Você já jogou: veja o duelo",
-  seeDuel: "Ver duelo",
-  seeDuelMode: (mode: string, day: number) => `Ver duelo ${mode} #${day}`,
+  /** convite fechado sozinho para quem recebeu e já tinha jogado (spec 22, U2, item já lido) [suposição] */
+  closed: (who: string, mode: string) => `${who} desafiou você no ${mode}. Sua partida de hoje já conta: veja o placar.`,
+  /** sem conta, a partida não vai para a conta (spec 22, U1) [suposição] */
+  noAccountEnd: "Sem conta, esta partida fica só neste navegador e não é salva na conta. Entrar depois não traz para a conta.",
+  noAccountDuels: "Placar de cada rival. Sem conta, partidas e duelos ficam só neste navegador.",
+  noAccountLogin: "Partidas jogadas sem conta não entram na conta, nem depois de entrar.",
   /** partida antiga, sem as jogadas guardadas: o duelo não vai para a conta */
   unverified: "Este resultado não pôde ser conferido e fica só neste aparelho.",
   seeScore: "Ver placar",

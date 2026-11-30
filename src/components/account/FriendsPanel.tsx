@@ -137,7 +137,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
     const onNotify = () => {
       // as de amizade e as de duelo (convite e resposta) mexem nas listas: o placar e o "Último duelo" da linha
       const key = notifyState()
-        .items.filter((n) => toFriends(n) || n.type === "duel_challenge" || n.type === "duel_answered")
+        .items.filter((n) => toFriends(n) || n.type === "duel_challenge" || n.type === "duel_answered" || n.type === "duel_closed")
         .map((n) => n.id)
         .join();
       if (seen.current && key !== seen.current) void load();

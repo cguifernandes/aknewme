@@ -171,3 +171,81 @@ Implementado pelo Dev. Sem build, navegador e prints: a validação na tela (C1�
     - com jogo;
     - carregando.
   - `npx tsc --noEmit` sem erros; `npm test` passa (11 suítes). Sem navegador: QA confere o caso celular → computador.
+
+## QA (29/11)
+
+Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), branch `teste-login`, Redis local do QA e contas `qa_*` próprias, apagadas no fim (0 restantes). A @guiizitos não foi usada. Medido em 1280×800, 640×800 e 375×667, com mouse, toque e teclado de verdade (CDP). Sem prints (regra do QA: só com pedido do dono); a evidência é a medida no navegador.
+
+`tsc`, `npm test` (11 suítes, com o `check-duelcard`), `check:data` e o build passam. O `check-cancel`, que pula na cópia, rodou direto no banco de teste: 4 testes ok.
+
+**✗ Falha (1)**
+- **C3, mesma rede: duas contas na mesma rede, com 2 abas cada, tomam 429 em uso normal.**
+  - Reproduzir: 2 contas, 2 abas cada (uma em /friends e uma na home), todas com o mesmo IP, por 5 min, chegando um pedido de amizade a cada 30 s e marcando como lido.
+  - Resultado: 125 consultas a `GET /api/notifications` (~25/min), 4 respostas 429. O limite de 20/min por IP do grupo `notifications` estoura.
+  - Com uma conta só e 2 abas: 62 consultas e nenhum 429.
+  - Impacto: em casa, na escola ou no 4G (operadoras dividem o IP entre muita gente), os avisos param de chegar por até 1 minuto. A tela não mostra erro, só atrasa.
+  - Arquivo provável: `src/lib/ratelimit.ts` (limite por IP igual ao por usuário) e `src/app/api/notifications/route.ts`. Sugestão: um limite por IP mais alto, ou só por usuário, no GET de notificações.
+
+**Observação (intermitente)**
+- Num aparelho sem o jogo, depois de um 404 ao cancelar, o foco não foi para o "Jogue agora" uma vez, em 375. Nas 3 repetições seguintes foi certo, e em 1280 e 640 sempre foi. Parece uma corrida com a consulta de 4 s da janela.
+
+**✓ Passou**
+- **C1:**
+  - Com a aba visível, o convite apareceu em 5,2 s, 6,2 s e 3,6 s (3 envios em horas aleatórias).
+  - Ao voltar para a aba (visibilidade e foco juntos), veio uma consulta só e o convite apareceu na hora.
+- **C2:** com a aba escondida, nenhuma consulta em 41 s.
+- **C3 (uma pessoa):** 2 abas por 5 min, marcando como lido, sem nenhum 429.
+- **C4 / U-A1 / U-A3 / U-A9:**
+  - "Cancelar convite" só aparece com o convite esperando, abaixo do "Copiar link" (ordem: Duelo enviado → Copiar link → Cancelar convite), com `aria-label` "Cancelar convite no Pistas".
+  - Tem 44 px de altura e cabe no cartão sem cortar (197 de 229 px em 1280, 504 de 536 em 640, 257 de 289 em 375). Texto branco sublinhado sobre o grape. Sem rolagem lateral.
+  - No celular, a janela rola por dentro e o último cartão aparece inteiro com o link a mais.
+  - Reenviar na hora depois de cancelar funciona, sem "pending".
+- **U-A2:** o botão não aparece em Não jogado, Pode enviar, Enviando e Aceito.
+- **U-A4:**
+  - Cancelando: spinner, `aria-busy`, 60% e cursor `progress`.
+  - O foco fica no botão e o `aria-live` diz "Cancelando".
+  - O 2º toque não manda outro DELETE (1 DELETE só).
+- **U-A5 (204):**
+  - Volta "Enviar duelo", a linha volta a "Você acertou com 1 pista" e o foco vai para "Enviar duelo".
+  - O `aria-live` diz "Convite cancelado. Você pode enviar de novo.".
+  - No servidor, o convite é apagado e a trava do Redis sai.
+- **C8:** a partida de quem mandou continua salva.
+- **C5:** o convite some do cartão "Desafios" e da bolinha do amigo em 10,1–11,2 s.
+- **U-A6:**
+  - Sem rede: "Sem conexão. Tente de novo.".
+  - 429: "Muitas tentativas. Tente de novo em 1 minuto.".
+  - 500: "Não deu para cancelar. Tente de novo.".
+  - Nos três casos, chip branco sobre danger com `role=alert`, o botão continua ativo e o chip fica até a próxima ação.
+- **U-A7 (409):** "Duelo aceito ✓" a 60%, sem chip, sem o botão, e o foco no título da janela.
+- **U-A8 (404):** volta "Enviar duelo", sem chip.
+- **C6 / C7 / API `DELETE /api/duel-challenges`:**
+  - Sem sessão = 401; outra origem = 403; corpo inválido = 400.
+  - Quem recebeu e um terceiro não cancelam o convite de outra pessoa (404), e ele continua. Outro modo ou dia = 404.
+  - Aceito = 409 `accepted`, e o convite fica.
+  - A 21ª chamada no minuto = 429.
+- **Reteste: aparelho sem o jogo (mandou pelo celular, abre no computador), nos 3 tamanhos:**
+  - Enquanto o servidor não responde, os 3 modos mostram esqueleto, sem cartão "falso".
+  - Com convite esperando: "Duelo enviado ✓" + "Cancelar convite", sem "Copiar link". Os outros modos mostram "Ainda não jogou hoje / Jogue agora".
+  - Cancelar (204) e 404 voltam a "Ainda não jogou hoje / Jogue agora", com o foco nele (veja a observação acima).
+  - Aceito: "Duelo aceito ✓" a 60%. Respondido: "Ver placar".
+  - Se o convite vence com a janela aberta, volta sozinho a "Jogue agora".
+  - Com o jogo no aparelho, nada mudou: o teste de cancelar foi repetido em 1280 com 18 ✓.
+
+Não aprovada: 1 item (o limite por IP com duas contas na mesma rede).
+- **QA (29/11), correções:**
+  - **C3, mesma rede:** o GET `/api/notifications` ficou com 20/min por usuário e **120/min por IP** (`IP_LIMITS` em `src/lib/ratelimit.ts`). A versão da spec 21 é limitada só por usuário (40/min).
+  - **Foco depois do 404 sem jogo no aparelho:**
+    - Causa: uma consulta da janela que saiu antes do DELETE devolvia o convite "esperando" e o cartão voltava.
+    - Agora a janela guarda quando cada modo foi cancelado (`cancelledAt`) e ignora o "esperando" de consultas que saíram antes disso.
+    - O foco no "Jogue agora" é feito por um efeito que tenta a cada mudança até o botão existir (`focusPlay`), então não depende da ordem entre a resposta do DELETE e a consulta.
+  - `npx tsc --noEmit` sem erros; `npm test` passa.
+
+### Reteste (29/11)
+
+- **C3, mesma rede:** com o GET de notificações a 120/min por IP, 2 contas × 2 abas por 5 min deram 85 consultas a `/api/notifications` e 0×429.
+- **Foco depois do 404, no aparelho sem o jogo, a 375:** 5 rodadas em 2 builds, o foco foi para "Jogue agora no Pistas" em todas.
+- **Cancelar (essencial, 375, aparelho sem o jogo):** "Duelo enviado ✓" + "Cancelar convite" sem "Copiar link". O 204 e o 404 voltam a "Jogue agora" com o foco nele.
+- **C1** passou a usar a versão da spec 21: o convite chega em 0,5–2,8 s.
+- **Não refeito por tempo:** o cancelar completo a 1280 e a 640 neste build. Passou no build anterior, com 55 ✓.
+
+Aprovada pelo QA em 29/11/2026.

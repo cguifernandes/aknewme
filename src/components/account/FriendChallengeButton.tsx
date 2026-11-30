@@ -143,10 +143,17 @@ export default function FriendChallengeButton({
     const replayed = moves && replay(mode, day, moves);
     const valid = !!replayed && sameResult(replayed, game!.claimed);
     setState("sending");
-    const r = await api<{ expiresIn: number }>("/api/duel-challenges", "POST", { friend: friend.id, mode, day, duelId: sentDuelId(mode, day), nick, ...(valid && game) });
+    const r = await api<{ expiresIn?: number; answered?: boolean }>("/api/duel-challenges", "POST", { friend: friend.id, mode, day, duelId: sentDuelId(mode, day), nick, ...(valid && game) });
     if (r.ok) {
-      waitFor(r.data.expiresIn); // assim que o servidor confirma
-      onPending?.(r.data.expiresIn);
+      if (r.data.answered) {
+        // o amigo já tinha jogado (spec 22, R2): o duelo fechou na hora, direto para "Ver placar"
+        setState("answered");
+        window.dispatchEvent(new Event(DUEL_SENT_EVENT));
+        return;
+      }
+      const secs = r.data.expiresIn ?? 1;
+      waitFor(secs); // assim que o servidor confirma
+      onPending?.(secs);
       window.dispatchEvent(new Event(DUEL_SENT_EVENT));
       return;
     }

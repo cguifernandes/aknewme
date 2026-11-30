@@ -29,6 +29,7 @@ export default function PrivacyPage() {
         </li>
         <li>O usuário (@) que você escolhe, para seus amigos te encontrarem. Quando você troca de usuário, o anterior fica guardado para a sua conta por 30 dias. Guardamos também a data da troca e se o seu usuário atual foi criado automaticamente no login, para aplicar a regra de uma única troca; isso fica até você excluir a conta.</li>
         <li>Sua lista de amigos e os pedidos de amizade.</li>
+        <li>O resultado e as jogadas de cada desafio do dia que você termina com a conta aberta (Emoji, Opening e Pistas), para os duelos com amigos contarem em qualquer aparelho. São apagados depois de 60 dias, ou junto com a sua conta. Partidas jogadas sem conta não vão para a conta, nem depois de entrar.</li>
         <li>As notificações dentro do site (pedido de amizade e pedido aceito): só quem recebe, quem causou e o tipo. São apagadas depois de 30 dias, ou junto com a conta de qualquer um dos dois. Não mandamos e-mail nem notificação do navegador.</li>
       </ul>
 
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
       <h2 className={H2}>No seu aparelho</h2>
       <p className={P}>
         Seus resultados diários, sua sequência, suas estatísticas e o progresso do jogo ficam salvos no armazenamento local do seu
-        navegador, com ou sem conta. Suas jogadas não vão para a sua conta.
+        navegador, com ou sem conta. Com a conta aberta, o resultado e as jogadas do desafio do dia também vão para a conta (veja acima).
       </p>
 
       <h2 className={H2}>Medição de acesso</h2>
@@ -60,7 +61,7 @@ export default function PrivacyPage() {
 
       <h2 className={H2}>Por quanto tempo</h2>
       <p className={P}>
-        Sua conta, com o seu e-mail, fica até você excluí-la. As notificações são apagadas depois de 30 dias.
+        Sua conta, com o seu e-mail, fica até você excluí-la. As notificações são apagadas depois de 30 dias, e as partidas salvas na conta, depois de 60 dias.
       </p>
 
       <h2 className={H2}>Excluir sua conta</h2>

@@ -26,6 +26,8 @@ import { splitGrid } from "./ResultTiles";
 import { CardKana } from "./Watermark";
 
 const MODES = Object.keys(MODE_LABEL) as GameMode[];
+/** Partida salva na conta, como o GET /api/duel-challenges devolve em `mine` */
+type ServerGame = { mode: GameMode; won: boolean; score: number | null; tiles: string[] };
 
 /** Linha de estado do cartão pelo resultado do modo (spec 19, seção 2); o convite, quando há, vem antes (FriendChallengeButton) */
 export function resultLine(mode: GameMode, r: Pick<DailyResult, "won" | "score" | "grid">): string {
@@ -68,21 +70,35 @@ export default function ChallengeModes({
    */
   /** null = ainda consultando (os modos jogados mostram o Skeleton no lugar dos botões) */
   const [sent, setSent] = useState<Invite[] | null>(friend ? null : []);
+  /** as suas partidas de hoje salvas na conta (spec 22, R5): "já jogou" vale em qualquer aparelho */
+  const [mine, setMine] = useState<Partial<Record<GameMode, ServerGame>>>({});
+  const keepMine = (list?: ServerGame[]) => list && setMine(Object.fromEntries(list.map((g) => [g.mode, g])));
   const [sentFailed, setSentFailed] = useState(false);
   /** quando veio a última resposta (os "remaining" contam a partir daí) */
   const fetchedAt = useRef(0);
   const uid = useId();
+  /**
+   * Convites cancelados nesta janela (modo → quando): uma consulta que saiu ANTES do cancelamento ainda traz o convite
+   * "esperando"; ela não pode trazê-lo de volta (QA da spec 20: corrida com a consulta de 4 s).
+   */
+  const cancelledAt = useRef<Partial<Record<GameMode, number>>>({});
+  const fresh = (list: Invite[], startedAt: number) =>
+    list.filter((s) => !(s.status === "pending" && (cancelledAt.current[s.mode] ?? 0) >= startedAt));
+  /** depois de cancelar sem o jogo aqui: o "Jogue agora" desse modo recebe o foco assim que estiver na tela */
+  const [focusPlay, setFocusPlay] = useState<GameMode | null>(null);
   useEffect(
     () => setDone(Object.fromEntries(MODES.map((m) => [m, getDailyResult(m)]))),
     [],
   );
   useEffect(() => {
     if (!friend) return;
-    void api<{ sent: Invite[] }>(
+    const t0 = Date.now();
+    void api<{ sent: Invite[]; mine?: ServerGame[] }>(
       `/api/duel-challenges?friend=${friend.id}&day=${playDay()}`,
     ).then((r) => {
       fetchedAt.current = Date.now();
-      setSent(r.ok ? r.data.sent : []); // falhou: os botões normais e o aviso discreto
+      setSent(r.ok ? fresh(r.data.sent, t0) : []); // falhou: os botões normais e o aviso discreto
+      if (r.ok) keepMine(r.data.mine);
       if (!r.ok) setSentFailed(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- o amigo é o mesmo enquanto a janela está aberta
@@ -94,10 +110,12 @@ export default function ChallengeModes({
     const again = () => {
       if (document.visibilityState !== "visible" || Date.now() - last < 2000) return;
       last = Date.now();
-      void api<{ sent: Invite[] }>(`/api/duel-challenges?friend=${friend.id}&day=${playDay()}`).then((r) => {
+      const t0 = Date.now();
+      void api<{ sent: Invite[]; mine?: ServerGame[] }>(`/api/duel-challenges?friend=${friend.id}&day=${playDay()}`).then((r) => {
         if (!r.ok) return;
         fetchedAt.current = Date.now();
-        setSent(r.data.sent);
+        setSent(fresh(r.data.sent, t0));
+        keepMine(r.data.mine);
       });
     };
     document.addEventListener("visibilitychange", again);
@@ -122,16 +140,27 @@ export default function ChallengeModes({
     const t = setInterval(() => {
       if (Date.now() > pendingUntil) return clearInterval(t);
       if (document.visibilityState !== "visible") return;
-      void api<{ sent: Invite[] }>(`/api/duel-challenges?friend=${friend.id}&day=${playDay()}`).then((r) => {
+      const t0 = Date.now();
+      void api<{ sent: Invite[]; mine?: ServerGame[] }>(`/api/duel-challenges?friend=${friend.id}&day=${playDay()}`).then((r) => {
         if (!r.ok) return;
         fetchedAt.current = Date.now();
         setWaitUntil(0);
-        setSent(r.data.sent);
+        setSent(fresh(r.data.sent, t0));
+        keepMine(r.data.mine);
       });
     }, POLL_MS);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- o amigo é o mesmo enquanto a janela está aberta
   }, [friend?.id, pendingUntil]);
+
+  // o foco no "Jogue agora" não depende da ordem entre o DELETE e a consulta: tenta a cada mudança até o botão existir
+  useEffect(() => {
+    if (!focusPlay) return;
+    const el = document.getElementById(`${uid}-${focusPlay}-play`);
+    if (!el) return;
+    el.focus();
+    setFocusPlay(null);
+  }, [focusPlay, sent, done, uid]);
 
   if (!done) return null;
 
@@ -167,7 +196,9 @@ export default function ChallengeModes({
     <div className={className}>
       <ul className="grid gap-3 md:grid-cols-3">
         {MODES.map((m) => {
-          const r = done[m];
+          // o resultado deste aparelho ou, logado, a partida salva na conta (outro aparelho: spec 22, R5)
+          const saved = mine[m];
+          const r: DailyResult | null | undefined = done[m] ?? (saved && { day: playDay(), won: saved.won, score: saved.score, grid: saved.tiles.join("") });
           const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
           const nameId = `${uid}-${m}-name`;
           const stateId = `${uid}-${m}-state`;
@@ -213,8 +244,9 @@ export default function ChallengeModes({
                     onPending={(sec) => setWaitUntil(Date.now() + sec * 1000)}
                     onCancelled={() => {
                       // o convite saiu: sem jogo aqui, o cartão volta a "não jogou aqui" (e o foco vai para o "Jogue agora")
+                      cancelledAt.current[m] = Date.now();
                       setSent((list) => list?.filter((s) => s.mode !== m) ?? list);
-                      if (!hasGame) requestAnimationFrame(() => document.getElementById(playId)?.focus());
+                      if (!hasGame) setFocusPlay(m);
                     }}
                   />
                 ) : (

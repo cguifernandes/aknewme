@@ -13,6 +13,7 @@ import {
   type Rival,
 } from "@/lib/challenge";
 import { closeOnBackdrop } from "@/lib/dialog";
+import { DUEL_TEXT } from "@/lib/duelTexts";
 import type { DuelAnswer } from "@/lib/duelAnswers";
 import { dailyNumber, getDailyResult } from "@/lib/game";
 import { accountRivals } from "@/lib/accountDuels";
@@ -230,7 +231,7 @@ export default function DuelsDialog({
               <p className="mt-0.5 text-xs text-lavender">
                 {signedIn
                   ? "Placar de cada rival."
-                  : "Placar de cada rival. Partidas e duelos ficam neste navegador."}
+                  : DUEL_TEXT.noAccountDuels}
               </p>
               {/* sem rival ainda, o "Chamar pro duelo" já está aberto ao lado: o botão sai e fica só o aviso */}
               {!loading && board.length > 0 && (

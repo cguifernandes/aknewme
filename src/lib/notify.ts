@@ -15,7 +15,8 @@ export type NotificationItem = {
     | "room_invite"
     | "room_finished"
     | "duel_challenge"
-    | "duel_answered";
+    | "duel_answered"
+    | "duel_closed";
   actor: {
     id: string;
     handle: string | null;
@@ -37,7 +38,11 @@ export type NotificationItem = {
 export type NotifyState = { unread: number; items: NotificationItem[] };
 
 export const NOTIFY_EVENT = "aknewme:notifications";
-/** Com a aba visível, de quanto em quanto consulta (spec 20: o convite de duelo chega em até ~15 s) */
+/** Consulta leve da versão (spec 21): com a aba visível, a cada 3 s; a lista só é buscada quando a versão muda */
+export const VERSION_MS = 3_000;
+/** Busca completa de reserva com a versão funcionando (spec 21) */
+export const FULL_MS = 60_000;
+/** Busca completa sem a versão (sem Redis, { v: null }, ou 429): como na spec 20 */
 export const POLL_MS = 15_000;
 /** Voltar para a aba e ganhar foco costumam vir juntos: uma consulta só dentro deste intervalo */
 const WAKE_GAP_MS = 2_000;
@@ -55,6 +60,8 @@ export function notificationText(n: NotificationItem): string {
     return DUEL_TEXT.invited(who, MODE_NAME[n.duel.mode], n.duel.day);
   if (n.type === "duel_answered" && n.duel)
     return DUEL_TEXT.answered(who, MODE_NAME[n.duel.mode]);
+  if (n.type === "duel_closed" && n.duel)
+    return DUEL_TEXT.closed(who, MODE_NAME[n.duel.mode]);
   if (n.type === "room_invite")
     return `${who} te desafiou${n.room ? ` no ${MODE_NAME[n.room.mode]} #${n.room.day}` : ""}.`;
   return `${who} terminou o duelo. Veja o placar.`;
@@ -73,9 +80,9 @@ export function notificationAction(n: NotificationItem): {
   if (n.type === "duel_challenge")
     return {
       href: n.duel?.href ?? "/friends",
-      label: playedHere(n) ? DUEL_TEXT.seeDuel : DUEL_TEXT.play,
+      label: DUEL_TEXT.play, // só pendentes chegam (spec 22): nunca "Ver duelo"
     };
-  if (n.type === "duel_answered")
+  if (n.type === "duel_answered" || n.type === "duel_closed")
     return { href: `/?duelos=${n.actor.id}`, label: DUEL_TEXT.seeScore };
   return {
     href: n.room ? `/room/${n.room.id}` : "/friends",
@@ -87,6 +94,11 @@ let state: NotifyState = EMPTY;
 let timer: ReturnType<typeof setInterval> | null = null;
 /** quando começou a última consulta (o relógio da aba): evita consultas grudadas */
 let lastAt = 0;
+let vTimer: ReturnType<typeof setInterval> | null = null;
+/** a última versão vista (undefined: ainda nenhuma); a versão respondeu da última vez? */
+let lastV: string | undefined;
+let versionOk = false;
+let vBusy = false;
 /** ids já vistos nesta página; null até a 1ª consulta (o que já existia ao abrir não vira aviso). */
 let known: Set<string> | null = null;
 let onNew: ((n: NotificationItem) => void) | null = null;
@@ -164,20 +176,43 @@ async function refresh() {
   if (fresh.length && onNew) onNew(fresh[0]);
 }
 
+/** Consulta leve (spec 21): só a versão; mudou desde a última → busca a lista na hora. null ou 429: volta aos 15 s. */
+async function checkVersion() {
+  if (vBusy || document.visibilityState !== "visible") return;
+  vBusy = true;
+  const r = await api<{ v: string | null }>("/api/notifications/version");
+  vBusy = false;
+  if (!r.ok) {
+    if (r.status === 401) return stopNotifications();
+    versionOk = false; // 429 ou erro: a busca completa a cada 15 s segura
+    return;
+  }
+  if (r.data.v === null) {
+    versionOk = false; // sem Redis
+    return;
+  }
+  versionOk = true;
+  if (lastV !== undefined && r.data.v !== lastV) void refresh();
+  lastV = r.data.v;
+}
+
 /**
- * Começa a consultar (uma vez por página, só com conta): agora e a cada 15 s com a aba visível (aba escondida não
- * consulta); ao voltar para a aba ou a janela ganhar foco, na hora (uma vez só se os dois vierem juntos). O intervalo
- * pula a vez se uma consulta acabou de sair (ex.: a de voltar para a aba). Por aba, ~4 por minuto: com 2 abas e as
- * consultas ao voltar, sobra no limite de 20/min do grupo "notifications" (o marcar como lida tem grupo próprio).
- * `toast` recebe cada notificação nova que chega com o site aberto.
+ * Começa a consultar (uma vez por página, só com conta), só com a aba visível (aba escondida não consulta nada):
+ * - a versão a cada 3 s (`/api/notifications/version`, sem banco); mudou → a lista na hora (o aviso chega em ~3 s);
+ * - a lista completa agora, a cada 60 s de reserva (15 s sem a versão: sem Redis ou 429) e na hora ao voltar para a
+ *   aba ou ganhar foco (uma vez só se os dois vierem juntos). O intervalo pula a vez se uma consulta acabou de sair.
+ * Por aba: 20 versões e ~1 lista por minuto. `toast` recebe cada notificação nova que chega com o site aberto.
  */
 export function startNotifications(toast: (n: NotificationItem) => void) {
   onNew = toast;
   if (timer) return;
   void refresh();
   timer = setInterval(() => {
-    if (document.visibilityState === "visible" && Date.now() - lastAt >= POLL_MS - 1_000) void refresh();
+    const every = versionOk ? FULL_MS : POLL_MS;
+    if (document.visibilityState === "visible" && Date.now() - lastAt >= every - 1_000) void refresh();
   }, POLL_MS);
+  void checkVersion();
+  vTimer = setInterval(() => void checkVersion(), VERSION_MS);
   document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("focus", onVisible);
 }
@@ -190,7 +225,10 @@ const onVisible = () => {
 /** Para de consultar e esvazia (sair da conta, 401). */
 export function stopNotifications() {
   if (timer) clearInterval(timer);
-  timer = null;
+  if (vTimer) clearInterval(vTimer);
+  timer = vTimer = null;
+  lastV = undefined;
+  versionOk = false;
   known = null;
   document.removeEventListener("visibilitychange", onVisible);
   window.removeEventListener("focus", onVisible);

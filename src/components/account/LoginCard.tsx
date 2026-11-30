@@ -6,6 +6,8 @@ import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { api, loadMe, rememberAccount, safeNext, type Me } from "@/lib/account";
 import { hasLocalDuels } from "@/lib/challenge";
+import { DUEL_TEXT } from "@/lib/duelTexts";
+import { getDailyResult, MODE_LABEL, type GameMode } from "@/lib/game";
 import Loading from "../Loading";
 import HandleStep, { type Suggestion } from "./HandleStep";
 import { showToast } from "./SignInToast";
@@ -55,7 +57,8 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   /** Há duelos jogados sem conta neste navegador (lido depois de montar) */
   const [localDuels, setLocalDuels] = useState(false);
-  useEffect(() => setLocalDuels(hasLocalDuels()), []);
+  // duelos ou partida de hoje jogados sem conta: não entram na conta, nem depois de entrar (spec 22, U1)
+  useEffect(() => setLocalDuels(hasLocalDuels() || (Object.keys(MODE_LABEL) as GameMode[]).some((m) => !!getDailyResult(m))), []);
 
   // Auth.js volta para cá com ?error= quando o login falha: vira o aviso, e o ?error= sai da URL (recarregar não repete)
   useEffect(() => {
@@ -185,7 +188,7 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
             // caixinha separada do subtítulo (não é o mesmo bloco de texto): fundo track, ícone de informação em grape
             <p className="mt-1 mb-7 flex items-start gap-2.5 rounded-xl bg-track px-3 py-2.5 text-[13px] leading-snug font-semibold text-ink">
               <Icon icon={faCircleInfo} className="mt-0.5 shrink-0 text-sm text-grape" aria-hidden="true" />
-              Duelos jogados sem conta ficam só neste navegador.
+              {DUEL_TEXT.noAccountLogin}
             </p>
           )}
 

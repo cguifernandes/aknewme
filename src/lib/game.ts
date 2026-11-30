@@ -185,6 +185,8 @@ export function shareText(mode: GameMode, won: boolean, line: string, grid: stri
 
 export type DailyResult = {
   day: number;
+  /** id da conta aberta quando a partida terminou (spec 22): só essa partida sobe para a conta; jogada sem conta, nunca */
+  acct?: string;
   won: boolean;
   answer?: string;
   detail?: string;
@@ -278,8 +280,19 @@ export function animeByTitle(title: string): Anime | undefined {
   return BY_TITLE.get(title);
 }
 
+/** A conta aberta neste navegador agora (o mesmo cache de src/lib/account.ts, lido direto para não criar import circular) */
+function accountAtFinish(): string | null {
+  try {
+    const id = JSON.parse(localStorage.getItem("aknewme.account") ?? "null")?.id;
+    return typeof id === "string" ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveDailyResult(mode: GameMode, r: Omit<DailyResult, "day">): DailyResult {
-  const full = { day: playDay(), ...r };
+  const acct = accountAtFinish();
+  const full: DailyResult = { day: playDay(), ...r, ...(acct && { acct }) };
   try {
     localStorage.removeItem(progressKey(mode)); // terminou: o resultado salvo assume daqui
   } catch {}

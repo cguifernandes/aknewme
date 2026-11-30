@@ -1,4 +1,5 @@
 import { signOut } from "@/auth";
+import { bumpNotifications } from "@/lib/notifyVersion";
 import { rows } from "@/lib/db";
 import { handleState } from "@/lib/handleChange";
 import { fail, json, noContent, requireUser, safe } from "@/lib/session";
@@ -20,8 +21,11 @@ export const GET = safe(async (req: Request) => {
 export const DELETE = safe(async (req: Request) => {
   const me = await requireUser(req, "account");
   if (me instanceof Response) return me;
+  // quem tinha aviso desta conta (pedido, convite...) perde esse aviso em cascata: a versão dele aumenta (spec 21)
+  const touched = await rows<{ user_id: string }>("SELECT DISTINCT user_id FROM notifications WHERE actor_id = $1", [me.id]);
   const gone = await rows("DELETE FROM users WHERE id = $1 RETURNING id", [me.id]);
   if (!gone.length) return fail(404, "not_found");
+  await bumpNotifications(touched.map((t) => t.user_id));
   try {
     await signOut({ redirect: false }); // apaga o cookie da sessão
   } catch {

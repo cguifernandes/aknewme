@@ -1,13 +1,16 @@
 import { rows } from "./db";
 import { dailyNumber, type GameMode } from "./game";
 import { ROOM_NOTIFICATIONS, ROOMS_ENABLED } from "./features";
+import { bumpNotifications } from "./notifyVersion";
 import { UUID_RE } from "./users";
+
+export { bumpNotifications }; // a versão das notificações (spec 21): chame depois de cada escrita que a pessoa precisa ver
 
 // Notificações dentro do site (specs/login-duelo/11-notificacoes.md): pedido de amizade recebido, pedido aceito,
 // convite para sala e amigo que terminou a sala. Sem e-mail e sem push. Só ids e o tipo no banco; a frase é montada na
 // tela (src/lib/notify.ts). Uma falha aqui nunca derruba a ação que a causou (quem chama usa notifyQuietly).
 
-export type NotificationType = "friend_request" | "friend_accepted" | "room_invite" | "room_finished" | "duel_challenge" | "duel_answered";
+export type NotificationType = "friend_request" | "friend_accepted" | "room_invite" | "room_finished" | "duel_challenge" | "duel_answered" | "duel_closed";
 /** Desafio por notificação (15-desafio-por-notificacao.md): o duelo e, no "te desafiou", o link para jogar. */
 export type DuelRef = { id: string; mode: GameMode; day: number; href: string | null; expiresAt: string | null };
 export type Room = { id: string; mode: GameMode; day: number };
@@ -34,15 +37,17 @@ export async function notify(to: string, type: NotificationType, actor: string, 
   if (to === actor) return;
   if (!ROOMS_ENABLED && ROOM_NOTIFICATIONS.includes(type)) return; // salas desligadas: nada de convite nem de "terminou a sala"
   await rows(`DELETE FROM notifications WHERE user_id = $1 AND created_at < now() - interval '${KEEP_DAYS} days'`, [to]);
-  await rows(
+  const made = await rows(
     `INSERT INTO notifications (user_id, type, actor_id, room_id, mode, day)
      SELECT $1, $2, $3, $4, $5, $6
      WHERE NOT EXISTS (
        SELECT 1 FROM notifications n
        WHERE n.user_id = $1 AND n.type = $2 AND n.actor_id = $3 AND n.room_id IS NOT DISTINCT FROM $4
-         AND n.created_at > now() - interval '${DEDUPE_SECONDS} seconds')`,
+         AND n.created_at > now() - interval '${DEDUPE_SECONDS} seconds')
+     RETURNING 1`,
     [to, type, actor, room?.id ?? null, room?.mode ?? null, room?.day ?? null],
   );
+  if (made.length) await bumpNotifications(to); // o aviso chega em ~3 s (spec 21)
 }
 
 /**
@@ -50,9 +55,11 @@ export async function notify(to: string, type: NotificationType, actor: string, 
  * aceito: sem isso a bolinha de quem recebeu ficava com "1" para sempre). Nunca falha (a ação já foi feita).
  */
 export async function dropNotifications(to: string, type: NotificationType, actor: string) {
-  await rows("DELETE FROM notifications WHERE user_id = $1 AND type = $2 AND actor_id = $3", [to, type, actor]).catch((e) =>
-    console.error("[notify] drop", (e as { code?: string })?.code ?? (e as Error)?.name),
-  );
+  const gone = await rows("DELETE FROM notifications WHERE user_id = $1 AND type = $2 AND actor_id = $3 RETURNING 1", [to, type, actor]).catch((e) => {
+    console.error("[notify] drop", (e as { code?: string })?.code ?? (e as Error)?.name);
+    return [];
+  });
+  if (gone.length) await bumpNotifications(to); // a bolinha de quem recebeu baixa em ~3 s
 }
 
 /** O mesmo, sem nunca falhar: a ação que causou a notificação (pedido, convite, placar) já foi feita. */
@@ -70,11 +77,11 @@ type Row = {
 
 /**
  * Tipos que aparecem: os de sala só com as salas ligadas. Do convite de duelo, só o de hoje ainda não aceito; o sem
- * prazo (antigo) e o já aceito somem. O que passou do prazo vem também: o navegador esconde (e tira da bolinha) para
- * quem não jogou o modo, e mostra "Ver duelo" para quem já tem o resultado (15-desafio-por-notificacao.md).
+ * prazo (antigo), o já aceito e o de um modo que a pessoa já tem salvo na conta (spec 22, R4: o cartão "Desafios" só
+ * mostra pendentes) somem. O que passou do prazo vem também: o navegador esconde (e tira da bolinha).
  */
 const visible = (alias: string) =>
-  `(${ROOMS_ENABLED ? "TRUE" : `${alias}.type NOT IN ('room_invite', 'room_finished')`}) AND NOT (${alias}.type = 'duel_challenge' AND (${alias}.day < $2 OR ${alias}.accepted_at IS NOT NULL OR ${alias}.expires_at IS NULL))`;
+  `(${ROOMS_ENABLED ? "TRUE" : `${alias}.type NOT IN ('room_invite', 'room_finished')`}) AND NOT (${alias}.type = 'duel_challenge' AND (${alias}.day < $2 OR ${alias}.accepted_at IS NOT NULL OR ${alias}.expires_at IS NULL OR EXISTS (SELECT 1 FROM daily_games g WHERE g.user_id = ${alias}.user_id AND g.mode = ${alias}.mode AND g.day = ${alias}.day)))`;
 
 /** O link do duelo (o mesmo do duelo por link), com a partida de quem desafiou salva na conta */
 function duelHref(r: Row): string | null {

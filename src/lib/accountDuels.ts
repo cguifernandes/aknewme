@@ -30,12 +30,45 @@ export async function saveDuelToAccount(
   id: string | null | undefined,
   nick: string,
   rival?: { nick: string; tiles: string[]; won: boolean },
+  /** a partida do dia vai junto para a conta (spec 22, R7): só quando ela terminou com esta conta aberta */
+  daily = false,
 ) {
   const game = myGame(mode, day);
   if (!id || !game) return null;
-  return api<{ result: { won: boolean; score: number | null; tiles: string[] } }>("/api/link-duels", "POST", {
-    id, role, mode, day, ...game, nick, ...(rival && { rival }),
+  const r = await api<{ result: { won: boolean; score: number | null; tiles: string[] } }>("/api/link-duels", "POST", {
+    id, role, mode, day, ...game, nick, ...(rival && { rival }), ...(daily && { daily: true }),
   });
+  if (daily && (r.ok || r.status === 409)) markSaved(mode, day);
+  return r;
+}
+
+const savedKey = (mode: GameMode) => `aknewme.saved.${mode}`;
+const markSaved = (mode: GameMode, day: number) => {
+  try {
+    localStorage.setItem(savedKey(mode), String(day));
+  } catch {}
+};
+/**
+ * Esta partida do dia deve subir para a conta `accountId` (spec 22)? Só se terminou com essa conta aberta (`acct` do
+ * resultado; jogada sem conta nunca sobe, nem depois do login), tem as jogadas e ainda não subiu deste aparelho.
+ */
+export function shouldSaveGame(mode: GameMode, day: number, accountId: string | null | undefined): boolean {
+  const r = getDailyResult(mode);
+  if (!accountId || !r || r.day !== day || r.acct !== accountId || !loadMoves(mode, day)) return false;
+  try {
+    return localStorage.getItem(savedKey(mode)) !== String(day);
+  } catch {
+    return false;
+  }
+}
+
+/** Só a partida do dia, na conta (spec 22): uma chamada por partida terminada; 409 (já salva em outro aparelho) também encerra */
+export async function saveGameToAccount(mode: GameMode, day: number) {
+  const game = myGame(mode, day);
+  if (!game) return null;
+  const r = await api("/api/link-duels", "POST", { mode, day, moves: game.moves, claimed: game.claimed, daily: true });
+  if (r.ok || r.status === 409) markSaved(mode, day);
+  return r;
 }
 
 type Item = {

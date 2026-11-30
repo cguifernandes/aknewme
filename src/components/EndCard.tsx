@@ -7,10 +7,11 @@ import { outcome, readChallenge, sendDuelAnswer, type Challenge } from "@/lib/ch
 import { closeOnBackdrop } from "@/lib/dialog";
 import { PITCH, summarize, unbeatable } from "@/lib/endcard";
 import { useDuelAnswers } from "@/lib/duelAnswers";
-import { myGame, saveDuelToAccount } from "@/lib/accountDuels";
 import { DUEL_TEXT } from "@/lib/duelTexts";
 import { cleanNick } from "@/lib/challenge";
 import { useAccount } from "./account/AccountProvider";
+import { useSaveGame } from "./account/useSaveGame";
+import NoAccountNotice from "./NoAccountNotice";
 import { trackClick, useFollowed } from "@/lib/follow";
 import { dailyAnimes, dailyNumber, getDailyResult, getStreak, MODE_LABEL, MODE_PATH, playDay, resultAnimes, type GameMode } from "@/lib/game";
 import { shareOrCopy } from "@/lib/share";
@@ -146,20 +147,10 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
     if (c && tiles.length) sendDuelAnswer(c, { tiles, won }, account ? cleanNick(account.name ?? account.handle ?? "") : "");
   }, []);
 
-  // logado: a partida do desafio também vai para a conta (o servidor confere com as jogadas; repetir não grava de novo).
-  // Espera a conta ser lida do navegador.
-  useEffect(() => {
-    const c = readChallenge();
-    const nick = account ? cleanNick(account.name ?? account.handle ?? "") : "";
-    if (!c || !tiles.length || !nick) return;
-    if (!myGame(mode, day)) return setUnverified(true); // sem as jogadas: o duelo fica só neste aparelho
-    void saveDuelToAccount("responder", mode, day, c.id, nick, {
-      nick: c.nick,
-      tiles: c.tiles,
-      won: c.won,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- quando a conta aparece
-  }, [account]);
+  /** duelo recebido, com conta, de uma partida sem as jogadas guardadas: não dá para conferir no servidor */
+  const [unverified, setUnverified] = useState(false);
+  // logado: a resposta do duelo e/ou a partida do dia vão para a conta (specs/login-duelo/14 e 22)
+  useSaveGame(mode, day, tiles, () => setUnverified(true));
 
   // Como a nota se compara com a de quem já jogou hoje (desafio do arquivo não entra na contagem).
   useEffect(() => {
@@ -259,6 +250,8 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
           </div>
           {/* só depois de vitória: linha discreta de apoio (specs/visual/02-apoio.md); o card grande fica na 3ª aba */}
           {won && <SupportLine from="end" className="mt-3" />}
+          {/* sem conta: a partida não vai para a conta (spec 22, U1) */}
+          {account === null && today && <NoAccountNotice text={DUEL_TEXT.noAccountEnd} className="mt-3" />}
         </>
       ),
     },
@@ -353,8 +346,6 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
   // Quem foi desafiado (página aberta pelo link de alguém): 2 telas — o duelo e o que fazer depois
   const others = MODES.filter((m) => m !== mode);
   /** Modos já jogados hoje neste navegador (lido ao abrir a janela) */
-  /** duelo recebido, com conta, de uma partida sem as jogadas guardadas: não dá para conferir no servidor */
-  const [unverified, setUnverified] = useState(false);
   const [donePlays, setDonePlays] = useState<Partial<Record<GameMode, boolean>>>({});
   useEffect(() => setDonePlays(Object.fromEntries(MODES.map((m) => [m, !!getDailyResult(m)]))), []);
   const invitedSlides: Slide[] =

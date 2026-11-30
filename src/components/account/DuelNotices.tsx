@@ -4,11 +4,7 @@ import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { MODE_NAME } from "@/lib/account";
 import { DUEL_TEXT } from "@/lib/duelTexts";
-import {
-  playedHere,
-  notificationText,
-  type NotificationItem,
-} from "@/lib/notify";
+import { notificationText, type NotificationItem } from "@/lib/notify";
 import { LIME_DARKEN } from "../buttons";
 import { Icon } from "../icons";
 import { useNotifications } from "./Notifications";
@@ -31,7 +27,8 @@ function byPerson(invites: NotificationItem[]) {
  * "Desafios" no topo de /friends (specs/login-duelo/15-desafio-por-notificacao.md): cartão grape com a bolinha lime da
  * quantidade; uma linha por pessoa que desafiou, com os modos juntos ("Ana te desafiou em 2 modos" ou "no Emoji #202"),
  * "o placar aparece depois que você jogar · expira em 1:42" (o convite que vence primeiro) e, à direita, um botão lime
- * inteiro por modo ("Jogar Opening #202", LIME_DARKEN no hover). Convite vencido sai na hora (notify.ts). Só convites recebidos: as respostas aos seus duelos ("Bia respondeu…")
+ * inteiro por modo ("Jogar Opening #202", LIME_DARKEN no hover). Só convites pendentes (spec 22: o servidor filtra os de
+ * modos já salvos na conta), então nunca "Ver duelo". Convite vencido sai na hora (notify.ts). Só convites recebidos: as respostas aos seus duelos ("Bia respondeu…")
  * ficam na bolinha e no aviso, com "Ver placar". Sem convite, o cartão não aparece.
  */
 export default function DuelNotices() {
@@ -66,8 +63,6 @@ export default function DuelNotices() {
           const who = list[0].actor;
           const name = who.name ?? (who.handle ? `@${who.handle}` : "Alguém");
           const first = list[0].duel!;
-          // "até meia-noite" enquanto há modo que você ainda não jogou; jogou todos: "Você já jogou: veja o duelo"
-          const open = list.filter((n) => !playedHere(n));
           return (
             <li
               key={who.id}
@@ -90,7 +85,7 @@ export default function DuelNotices() {
                     : DUEL_TEXT.challengedMany(name, list.length)}
                 </p>
                 <p className="text-xs text-lavender tabular-nums">
-                  {open.length ? DUEL_TEXT.challengedHint : DUEL_TEXT.alreadyPlayed}
+                  {DUEL_TEXT.challengedHint}
                 </p>
               </div>
               <ul className="flex flex-wrap gap-2 max-sm:w-full">
@@ -99,16 +94,11 @@ export default function DuelNotices() {
                     {/* um botão lime inteiro por modo ("Jogar Opening #202"), com o lime que escurece no hover */}
                     <Link
                       href={n.duel!.href!}
-                      aria-label={`${(playedHere(n) ? DUEL_TEXT.seeDuelMode : DUEL_TEXT.playMode)(MODE_NAME[n.duel!.mode], n.duel!.day)}: ${notificationText(n)}`}
+                      aria-label={`${DUEL_TEXT.playMode(MODE_NAME[n.duel!.mode], n.duel!.day)}: ${notificationText(n)}`}
                       className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap sm:min-h-9 ${LIME_DARKEN} ${FOCUS}`}
                     >
                       <Icon icon={faPlay} className="text-xs" />
-                      {(playedHere(n)
-                        ? DUEL_TEXT.seeDuelMode
-                        : DUEL_TEXT.playMode)(
-                        MODE_NAME[n.duel!.mode],
-                        n.duel!.day,
-                      )}
+                      {DUEL_TEXT.playMode(MODE_NAME[n.duel!.mode], n.duel!.day)}
                     </Link>
                   </li>
                 ))}
