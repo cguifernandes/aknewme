@@ -264,3 +264,8 @@ No fim, as partidas que o teste criou na conta @guiizitos foram apagadas e o see
 - **C10:** `tsc`, `npm test` (9 suítes), `check:data` e o build passam.
 
 Aprovada pelo QA em 28/11/2026.
+- **Acordeão do duelo sem animação (29/11, pedido do dono, sem QA):** no `DuelAccordion` (`src/components/DuelResult.tsx`), usado no fim de jogo e na janela Duelos (`DuelsRival` → `DuelRow`), saíram três animações. O cartão do resultado, o VS e os quadradinhos do fim de jogo continuam animados. `npx tsc --noEmit` sem erros; `npm test` passa.
+  - a entrada do acordeão no fim de jogo (`animate-enter` com `delay(700)`);
+  - o `animate-enter` do "Tentativa a tentativa"/"Rodada a rodada" ao abrir;
+  - o `transition-transform` da seta, que continua virando, só sem animar.
+  - O `DuelRounds` e as linhas não tinham outra animação.

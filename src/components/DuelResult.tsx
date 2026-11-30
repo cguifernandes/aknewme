@@ -176,8 +176,7 @@ export default function DuelResult({
         them={short(mode, rival.tiles, rival.won)}
         outcome={result}
         rounds={{ mine, rival, animes }}
-        className={`mt-4 ${anim("animate-enter")}`}
-        style={delay(700)}
+        className="mt-4" // sem animação de entrada (pedido do dono, 29/11)
       />
 
       {tallyRow && tally && (
@@ -372,9 +371,9 @@ export function DuelAccordion({
       <details name={name} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className={`flex cursor-pointer list-none items-center gap-2 rounded-xl py-3 [&::-webkit-details-marker]:hidden ${FOCUS}`}>
           {row}
-          <Icon icon={faChevronDown} aria-hidden="true" className={`w-3 shrink-0 text-xs text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+          <Icon icon={faChevronDown} aria-hidden="true" className={`w-3 shrink-0 text-xs text-muted ${open ? "rotate-180" : ""}`} />
         </summary>
-        {open && <DuelRounds mode={mode} {...rounds} box="-mx-4 border-t-2 border-lavender px-4 pt-2 pb-3" className="animate-enter" />}
+        {open && <DuelRounds mode={mode} {...rounds} box="-mx-4 border-t-2 border-lavender px-4 pt-2 pb-3" />}
       </details>
     </Tag>
   );
