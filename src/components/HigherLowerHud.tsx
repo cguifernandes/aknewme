@@ -23,7 +23,7 @@ export default function HigherLowerHud({ streak, best, theme }: { streak: number
   const next = MEDALS.find((m) => streak < m.at);
   return (
     <div
-      className={`grid items-stretch gap-1.5 rounded-2xl bg-grape p-1.5 text-white shadow-pop max-md:w-full md:gap-2 md:p-2.5 ${
+      className={`grid items-stretch gap-1.5 rounded-2xl bg-grape p-1.5 text-white shadow-pop max-md:w-full max-sm:short:p-1 md:gap-2 md:p-2.5 ${
         theme ? "grid-cols-[auto_auto_auto_minmax(0,1fr)] md:grid-cols-[auto_auto_auto_minmax(11rem,1fr)]" : "grid-cols-[auto_auto_minmax(0,1fr)] md:grid-cols-[auto_auto_minmax(11rem,1fr)]"
       }`}
     >

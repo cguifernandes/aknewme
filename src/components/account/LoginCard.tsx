@@ -40,6 +40,8 @@ function errorText(error: string, provider: string | null): string {
   return FAILED;
 }
 /** Aviso de erro do login: toast do projeto no canto superior direito, que some sozinho e tem o "Fechar". */
+/** Botões de entrar no celular (spec 23, ajuste 2): 44 px (o mínimo de toque) e texto de 15 px, para tudo caber sem rolar */
+const BTN_PHONE = "max-[800px]:min-h-11 max-[800px]:text-[15px]";
 const showError = (message: string) => showToast(message, undefined, { place: "top-right", alert: true });
 
 // sem salas no lançamento (13-escopo-lancamento.md): só o que a conta dá hoje
@@ -115,18 +117,19 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
       {/* Brand panel */}
       <section
         aria-labelledby="hero-title"
-        className={`relative flex flex-col justify-between gap-7 overflow-hidden bg-grape px-6 pt-6 pb-8 text-paper max-[800px]:flex-1 max-[800px]:short:pt-5 min-[801px]:min-h-screen min-[801px]:gap-0 min-[801px]:p-[clamp(32px,6vw,72px)]`}
+        className={`relative flex flex-col justify-between gap-6 overflow-hidden bg-grape px-6 pt-8 pb-8 text-paper max-[800px]:flex-1 max-[800px]:short:gap-2.5 max-[800px]:short:pt-5 max-[800px]:short:pb-4 min-[801px]:min-h-screen min-[801px]:gap-0 min-[801px]:p-[clamp(32px,6vw,72px)]`}
       >
         <Logo light className="w-fit rounded leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lime" />
         <div className="relative z-10">
-          <h1 id="hero-title" className={`mb-[18px] max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight max-[800px]:short:text-[28px] min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
+          <h1 id="hero-title" className={`mb-[18px] max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight max-[800px]:short:mb-3 max-[800px]:short:max-w-none max-[800px]:short:text-[28px] min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
             Jogue o desafio de anime de hoje.
           </h1>
-          <p className={`max-w-[40ch] text-base leading-normal text-on-grape min-[801px]:text-lg`}>
+          <p className={`max-w-[40ch] text-base leading-normal text-on-grape max-[800px]:short:text-[15px] min-[801px]:text-lg`}>
             Entre para adicionar amigos e desafiá-los.
           </p>
         </div>
-        <ol className={`relative z-10 grid gap-2.5 min-[801px]:mt-10 min-[801px]:gap-3.5`}>
+        {/* tela muito baixa, nos botões de entrar: os itens saem antes de a página rolar (spec 23, ajuste 2) */}
+        <ol className={`relative z-10 grid gap-2.5 max-[800px]:short:gap-1.5 min-[801px]:mt-10 min-[801px]:gap-3.5 ${phase === "buttons" ? "max-[800px]:tiny:hidden" : ""}`}>
           {PERKS.map((perk, i) => (
             <li key={perk} className={`flex items-center gap-3.5 text-[15px] font-semibold min-[801px]:text-base`}>
               <span className="grid size-7 flex-none place-items-center rounded-full bg-lime text-sm font-bold text-ink" aria-hidden="true">
@@ -149,7 +152,7 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
       <section
         aria-labelledby={phase === "buttons" ? "auth-title" : undefined}
         aria-label={phase === "buttons" ? undefined : "Escolha seu usuário"}
-        className={`grid grid-cols-1 place-items-center px-5 pt-9 pb-12 max-[800px]:mt-auto max-[800px]:rounded-t-[28px] max-[800px]:bg-paper max-[800px]:px-6 max-[800px]:pt-8 max-[800px]:pb-10 min-[801px]:px-6 min-[801px]:py-[clamp(32px,5vw,64px)]`}
+        className={`grid grid-cols-1 place-items-center px-5 pt-9 pb-12 max-[800px]:mt-auto max-[800px]:rounded-t-[28px] max-[800px]:bg-paper max-[800px]:px-6 max-[800px]:pt-6 max-[800px]:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-[800px]:short:pt-5 max-[800px]:short:pb-[calc(1.25rem+env(safe-area-inset-bottom))] min-[801px]:px-6 min-[801px]:py-[clamp(32px,5vw,64px)]`}
       >
         {phase === "checking" && (
           <Loading />
@@ -174,10 +177,10 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
           </div>
         )}
         <div className={`w-full max-w-[380px] ${phase === "buttons" ? "" : "hidden"}`}>
-          <h2 id="auth-title" className={`mb-2 font-display text-[28px] leading-[1.2] font-extrabold tracking-tight text-ink min-[801px]:text-[32px]`}>
+          <h2 id="auth-title" className={`mb-2 font-display text-[28px] leading-[1.2] font-extrabold tracking-tight text-ink max-[800px]:mb-1 max-[800px]:text-2xl min-[801px]:text-[32px]`}>
             Entrar
           </h2>
-          <p className="mb-7 text-base leading-normal text-muted max-[800px]:short:mb-5">Seus duelos ficam na sua conta.</p>
+          <p className="mb-7 text-base leading-normal text-muted max-[800px]:mb-4 max-[800px]:text-sm max-[800px]:short:mb-3">Seus duelos ficam na sua conta.</p>
 
           {(!ready.google || !ready.discord) && (
             <p className="mb-3 text-sm text-muted" role="status">
@@ -187,19 +190,19 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
           {/* duelos jogados sem conta não entram na conta (14-duelos-na-conta-e-paginacao.md): só um aviso, sem confirmar nada */}
           {localDuels && (
             // caixinha separada do subtítulo (não é o mesmo bloco de texto): fundo track, ícone de informação em grape
-            <p className="mt-1 mb-7 flex items-start gap-2.5 rounded-xl bg-track px-3 py-2.5 text-[13px] leading-snug font-semibold text-ink">
+            <p className="mt-1 mb-7 flex items-start gap-2.5 rounded-xl bg-track px-3 py-2.5 text-[13px] leading-snug font-semibold text-ink max-[800px]:mt-0 max-[800px]:mb-3 max-[800px]:gap-2 max-[800px]:px-2.5 max-[800px]:py-1.5 max-[800px]:text-xs">
               <Icon icon={faCircleInfo} className="mt-0.5 shrink-0 text-sm text-grape" aria-hidden="true" />
               {DUEL_TEXT.noAccountLogin}
             </p>
           )}
 
-          <div className="grid gap-3">
+          <div className="grid gap-3 max-[800px]:gap-2">
             <button
               type="button"
               onClick={() => go("google")}
               disabled={!!busy || !ready.google}
               aria-busy={busy === "google"}
-              className={BTN_GOOGLE}
+              className={`${BTN_GOOGLE} ${BTN_PHONE}`}
             >
               {busy === "google" ? <Spinner /> : <GoogleLogo />}
               Continuar com Google
@@ -209,14 +212,14 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
               onClick={() => go("discord")}
               disabled={!!busy || !ready.discord}
               aria-busy={busy === "discord"}
-              className={BTN_DISCORD}
+              className={`${BTN_DISCORD} ${BTN_PHONE}`}
             >
               {busy === "discord" ? <Spinner /> : <DiscordLogo />}
               Continuar com Discord
             </button>
           </div>
 
-          <p className="mt-[18px] text-center text-[13px] leading-normal text-muted">
+          <p className="mt-[18px] text-center text-[13px] leading-normal text-muted max-[800px]:mt-3 max-[800px]:text-xs">
             Ao continuar, você concorda com os{" "}
             <Link href="/terms" className={`${LINK} whitespace-nowrap`}>
               Termos
@@ -228,10 +231,10 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
             .
           </p>
 
-          <div className="mt-7 mb-6 h-px bg-mist" aria-hidden="true" />
+          <div className="mt-7 mb-6 h-px bg-mist max-[800px]:mt-2.5 max-[800px]:mb-2.5" aria-hidden="true" />
           {/* área clicável só sobre o texto (não a largura toda) */}
-          <p className="text-center text-base">
-            <Link href={next} className={`${LINK} inline-block py-3`}>
+          <p className="text-center text-base max-[800px]:text-[15px]">
+            <Link href={next} className={`${LINK} inline-block py-3 max-[800px]:inline-flex max-[800px]:min-h-11 max-[800px]:items-center max-[800px]:py-0`}>
               Continuar jogando sem conta
             </Link>
           </p>

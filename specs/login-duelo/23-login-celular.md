@@ -171,3 +171,88 @@ Build de produção novo, com as correções do Dev (`grid-cols-1`, `min-w-0`, `
 - **O que já tinha passado:** o painel, os logos, os botões de 50 px, o foco, o "Carregando", o passo 2 dentro do painel e os erros no toast seguem passando.
 
 Aprovada pelo QA em 30/11/2026.
+
+## Ajuste 2 (dono, 30/11): tela cheia sem rolagem
+O dono achou a tela "esquisita" na staging. No celular (até 800 px), com os botões de entrar:
+- A tela ocupa **exatamente 100% da altura do telefone** (`h-dvh`), **sem rolagem**. O painel branco fica no fim, e o roxo ocupa o resto.
+- **Roxo maior e mais arejado:** mais espaço entre logo, título, subtítulo e os 3 itens. O bloco do título e dos itens fica distribuído na altura do roxo (por exemplo, `justify-between`/`justify-center`), sem ficar tudo grudado.
+- **Painel branco mais compacto**, diminuindo botões e textos o quanto precisar:
+  - título "Entrar" com ~24 px;
+  - subtítulo com 14 px;
+  - aviso de partida sem conta com 12–13 px e menos padding;
+  - botões do Google e do Discord com 44 px de altura (mínimo de toque) e texto de 15 px;
+  - termos com 12 px;
+  - divisória e margens menores;
+  - "Continuar jogando sem conta" com 15 px e área de toque de 44 px;
+  - padding do painel com ~24 px em cima e embaixo, mais a área segura do iPhone (`env(safe-area-inset-bottom)`).
+- **Telas muito baixas** (altura visível de até ~620 px, como o iPhone SE no Safari): se mesmo assim não couber, esconda os 3 itens numerados do roxo, antes de deixar rolar ou cortar algo.
+- **Passo 2 (escolher o @) e "Carregando":** podem rolar se precisar (`min-h-dvh`), porque o passo 2 é mais alto.
+- **Computador (acima de 800 px):** não muda.
+
+### Critérios do ajuste 2
+- A2-1. A 390×844, 375×667 e 375×560 (SE no Safari), com e sem o aviso de partida sem conta: sem rolagem vertical (`scrollHeight` = altura da janela), nada cortado, e "Continuar jogando sem conta" visível.
+- A2-2. Espaços no roxo visivelmente maiores que antes a 390×844; os 3 itens aparecem a 390×844 e a 375×667.
+- A2-3. Botões e links com pelo menos 44 px de toque.
+- A2-4. O passo 2 e o "Carregando" continuam funcionando, rolando se precisar.
+- A2-5. A 1280×720 e a 1280×800, igual ao de antes.
+
+### Evidências do ajuste 2 (30/11)
+Em `src/components/account/LoginCard.tsx`, só até 800 px; o computador não mudou (as classes novas têm `max-[800px]:`). Tela muito baixa: `@custom-variant tiny` (altura até 620 px) em `globals.css`.
+
+- **Altura:**
+  - O `main` segue `min-h-dvh` com o roxo em `flex-1`. Quando o conteúdo cabe, a página tem exatamente a altura da tela (sem rolagem), e o roxo ocupa a sobra. Se a conta estiver errada em algum aparelho, a página rola em vez de cortar texto.
+  - O passo 2 e o "Carregando" usam o mesmo `main` e rolam se precisar.
+  - Usei `min-h-dvh` e não `h-dvh` de propósito: com `h-dvh` + `overflow-hidden`, qualquer erro de conta cortaria o "Continuar jogando sem conta".
+- **Roxo:**
+  - `pt-8 pb-8 gap-6`, com `justify-between`, que espalha logo, título e itens na altura que sobra.
+  - Em tela baixa (`short:`): `pt-5 pb-4 gap-2.5`, título de 28 px em largura total (2 linhas), subtítulo de 15 px (1 linha) e itens com `gap-1.5`.
+  - Em tela muito baixa (`tiny:`), nos botões, os 3 itens somem.
+- **Painel:**
+  - padding `pt-6` e `pb = 24 px + env(safe-area-inset-bottom)` (`short:` 20 px);
+  - "Entrar" com 24 px e `mb-1`; subtítulo com 14 px e `mb-4` (`short:` `mb-3`);
+  - aviso com 12 px, `py-1.5 px-2.5` e `mb-3`;
+  - botões com 44 px (`min-h-11`), 15 px e `gap-2`;
+  - termos com 12 px e `mt-3`; divisória com `my-2.5`;
+  - "Continuar jogando sem conta" com 15 px e 44 px de toque (`inline-flex min-h-11`).
+- **Conta das alturas** (estimada, não medida; o aviso tem 2 linhas, os termos também; logo de 34 px):
+
+  | Tela | Roxo (mín.) | Painel sem / com aviso | Total sem / com aviso | Sobra |
+  |---|---|---|---|---|
+  | 390×844 | 420 | 327 / 384 | 747 / 804 | 97 / 40 px de roxo |
+  | 375×667 (`short`) | 278 (título em 2 linhas) | 315 / 372 | 593 / 650 | 74 / 17 px |
+  | 375×560 (`short` + `tiny`, sem os itens) | 172 | 315 / 372 | 487 / 544 | 73 / 16 px |
+
+  Com o aviso, a 375×667 e a 375×560 a folga é pequena (16–17 px). O QA mede o `scrollHeight` nas três, com e sem o aviso. Se passar, a página rola alguns pixels; nada é cortado.
+- **Checagens:** `npx tsc --noEmit` sem erros; `npm test` passa.
+
+### QA do ajuste 2 (30/11)
+
+Testado pelo bot de QA (teste curto): build de produção (cópia em `next start` na 3100), branch `teste-login` e contas `qa_*` apagadas (0 restantes). A porta 3000 estava livre antes do teste e não foi tocada. `ui-23c`: 49 ✓; os 6 ✗ são o A2-3 do logo, descrito abaixo.
+
+- **A2-1:** sem rolagem nas 3 telas, com e sem o aviso. A página tem a altura exata da tela, e o "Continuar jogando sem conta" fica a 20–24 px do fim. Nada é cortado e não há rolagem lateral.
+
+  | Tela | Folga sem o aviso | Folga com o aviso |
+  |---|---|---|
+  | 390×844 | 156 px | 99 px |
+  | 375×667 | 75 px | 18 px |
+  | 375×560 | 74 px | 17 px |
+
+- **A2-2:**
+  - A 390×844, o roxo tem 517 px de altura (antes, 408). Há 102 px entre o logo e o título e 102 px entre o título e os itens; com o aviso, 74 px.
+  - A 375×667, os espaços são de 48 px sem o aviso e de 19 px com o aviso.
+  - Os 3 itens aparecem a 390×844 e a 375×667 e somem a 375×560.
+- **A2-3:**
+  - Google e Discord têm 44 px, e "Continuar jogando sem conta" também (15 px de letra).
+  - Fora do painel: o logo tem 34 px de altura (135 px de largura). Termos e Privacidade têm 14 px de altura, porque são links no meio da frase.
+  - Os dois já eram assim antes do ajuste e passam do mínimo de 24 px da WCAG 2.5.8 (o link no meio da frase é exceção). O dono decide se quer 44 px também no logo.
+- **Tamanhos no painel:** "Entrar" 24 px, subtítulo 14 px, botões 15 px, termos 12 px; padding de 24/24 (20/20 em tela baixa).
+- **A2-4:**
+  - O "Carregando" fica no painel e depois segue para `next` (375×560 e 390×844).
+  - O passo 2 aparece e rola até o "Salvar usuário" (a página fica com 895 px a 375×560).
+- **A2-5:** a 1280×800 e a 1280×720, o login está igual ao de antes:
+  - topo de 72 px, título de 56 px, "Entrar" de 32 px;
+  - subtítulo de 16 px com margem de 28 px, termos de 13 px;
+  - botões de 50 px e último link de 48 px;
+  - 2 colunas, sem painel e sem rolagem.
+
+Aprovado pelo QA em 30/11/2026, com a observação do logo e dos links no meio da frase (A2-3).

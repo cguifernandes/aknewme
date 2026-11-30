@@ -194,3 +194,86 @@ Testado pelo bot de QA: build de produção (cópia em `next start` na 3100). Se
 - **Não testado:** `/plays` por tema (precisa do `PLAYS_KEY`, que não está no ambiente do QA) e o `npm run mal` (regrava os dados do catálogo).
 
 Aprovada pelo QA em 28/11/2026.
+- **Cartas maiores e mais espaçadas no celular (30/11, pedido do dono; abaixo de `sm`, computador igual):**
+  - Espaços: `BODY` com `pt-2 pb-3`; `CAT_TAG` e `NUMBER` com `mt-2`.
+  - Tamanhos: nome um degrau acima (≤20 → 24 px, ≤27 → 20, ≤36 → 16, resto → 14; segue em uma linha); pílula com 11 px e `py-1`; número e "?" com `text-4xl`.
+  - Barra fixa com `pt-3`; a página ganhou `pb` de 80 px mais a área segura (vale para Mais/Menos e para Jogar de novo/Compartilhar).
+  - **Conta** (estimada, não medida): a carta passa de ~209 px para ~245 px (imagem de 112 px + corpo de ~121 px + 12 px de borda); a barra fica com ~66 px.
+    - **390×844:** topo ~197 + 8 + cartas 499 + barra 66 = **~770 px**: cabe, sobram ~74 px.
+    - **375×667:** topo ~171 (cabeçalho compacto) + 8 + 499 + 66 = **~744 px**: passa **~77 px**; a 2ª carta fica em parte atrás da barra e a página rola. Antes dava 667 exatos.
+    - Mantive todos os espaços e tamanhos pedidos. Com só os espaços (tamanhos antigos), ainda passaria ~54 px. Para caber a 375×667, seria preciso diminuir a imagem da carta (por exemplo, `h-28` → `h-20` em tela baixa); isso fica para o dono decidir.
+  - `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.
+
+### QA do celular mais arejado (30/11)
+
+Testado pelo bot de QA (teste curto, com prints a pedido do dono): build de produção (cópia na 3100). A porta 3000 estava livre e não foi tocada. Prints em `C:\Users\cguifernandes\OpenBot\Shared\aknewme-prints\mais-ou-menos-30-11\`.
+
+- **390×844:** as duas cartas e a barra cabem na primeira tela.
+  - No palpite, a 2ª carta termina 61 px acima da barra (o "?" fica 81 px acima).
+  - No fim de partida, 41 px acima.
+- **375×667: não cabe.**
+  - No palpite, a 2ª carta passa 90 px por baixo da barra (o Dev estimou cerca de 77). O "?" termina 70 px atrás da barra, e a pílula da categoria também fica escondida. É preciso rolar para ver os dois (rolando, a carta inteira fica acima da barra).
+  - No fim de partida, passa 110 px.
+- **Tamanhos no celular:**
+  - título de 24 px (14–16 px nos nomes longos), pílula de 11 px (25 px de altura), número de 36 px;
+  - 8 px entre o nome, a pílula e o número;
+  - barra com `pt-3` (12 px), botões de 44 px.
+- **Nome:** sempre em 1 linha, com "…" nos longos (ex.: "Rascal Does Not Dream of Bunny Girl Sen…"). Sem rolagem lateral.
+- **Fim de partida:** "Jogar de novo" e "Compartilhar" aparecem na barra de baixo, nos dois tamanhos.
+- **1280:** igual ao de antes: título de 36 px, pílula de 12 px, número de 72 px, espaços de 8 px e sem a barra.
+
+~~Observação: a 375×667, o "?" e a pílula da 2ª carta ficam atrás da barra sem rolar. O dono decide se aceita.~~ Corrigido: veja o reteste abaixo.
+- **Correção do QA a 375×667 (30/11; só celular com tela baixa, `max-sm:short:`; 390×844 não muda):**
+  - Ajustes:
+    - imagem da carta `h-28` → `h-16` (`HigherLowerFacts.tsx`): −96 px nas duas;
+    - `pb` do corpo da carta `pb-3` → `pb-1.5`: −12;
+    - h1 `mt-1` → `mt-0`: −4;
+    - espaço até as cartas `mt-2` → `mt-1`: −4;
+    - entre as cartas `gap-2.5` → `gap-2`: −2;
+    - acima do HUD `gap-y-1.5` → `gap-y-1`: −2;
+    - padding do HUD `p-1.5` → `p-1`: −4.
+  - Total: **−124 px**. O nome, a pílula, o número e os espaços entre eles não mudaram.
+  - **Conta**, a partir do que o QA mediu:
+    - palpite: 90 px atrás da barra − 124 = **34 px de folga**;
+    - fim de partida: 110 − 124 = **14 px de folga** (meta ≥ 8).
+  - Estimado, não medido: o QA mede de novo a 375×667 e confere que a 390×844 está igual.
+
+#### Reteste das telas baixas (30/11)
+
+Build de produção novo, com o `max-sm:short:`. A porta 3000 estava livre e não foi tocada. `ui-hl3`: 23 ✓, 0 ✗. Prints novos (palpite e fim a 390×844 e a 375×667) na mesma pasta.
+
+- **375×667:** as duas cartas e a barra cabem sem rolar.
+  - No palpite, a 2ª carta termina 36 px acima da barra (o "?" fica 50 px acima).
+  - No fim de partida, 16 px acima.
+  - A pílula e o "?" ficam acima da barra.
+- **390×844:** igual à rodada anterior. A 2ª carta termina 61 px acima da barra no palpite e 41 px no fim.
+- **Nome, pílula, número e espaços:** iguais nas duas telas: 24 px, 11 px, 36 px e 8 px. Os nomes longos ficam em 1 linha com "…".
+- **Fim de partida:** "Jogar de novo" e "Compartilhar" ficam na barra.
+- **1280:** igual ao de antes: título de 36 px, pílula de 12 px, número de 72 px e sem a barra.
+
+Aprovado pelo QA em 30/11/2026.
+- **Mais espaço e imagem maior no celular (30/11, pedido do dono):**
+  - Mudanças: pílula da categoria com `max-sm:mt-3` (era `mt-2`; o espaço até o número não muda), +4 px por carta. Imagem com `max-sm:h-[120px]` (era 112), +8 px por carta. Em tela baixa (`max-sm:short:`) a imagem segue `h-16`: não há folga para crescer.
+  - Conta, a partir das folgas do QA:
+
+    | Tela | Acréscimo | Palpite | Fim de partida |
+    |---|---|---|---|
+    | 390×844 | +24 px | 61 → **37 px** | 41 → **17 px** |
+    | 375×667 | +8 px (só o espaço) | 36 → **28 px** | 16 → **8 px**, no limite pedido |
+
+  - Estimado, não medido.
+
+#### Reteste da imagem de 120 px (30/11)
+
+Build de produção novo, com a pílula em `max-sm:mt-3` e a imagem em `max-sm:h-[120px]` (`h-16` em tela baixa). A porta 3000 estava livre e não foi tocada. `ui-hl3`: 23 ✓, 0 ✗. Os 4 prints foram substituídos.
+
+- **390×844:** cabe sem rolar.
+  - No palpite, a 2ª carta termina 37 px acima da barra (o "?" fica 57 px acima).
+  - No fim de partida, 17 px acima.
+- **375×667:** cabe sem rolar.
+  - No palpite, 28 px acima da barra (o "?" fica 42 px acima). A pílula e o "?" ficam acima da barra.
+  - No fim de partida, 8 px acima.
+- **Espaços:** 12 px entre o nome e a pílula, e 8 px entre a pílula e o número. Os nomes longos ficam em 1 linha com "…".
+- **1280:** igual ao de antes: 36/12/72 px, espaços de 8 px e sem a barra.
+
+Aprovado pelo QA em 30/11/2026.

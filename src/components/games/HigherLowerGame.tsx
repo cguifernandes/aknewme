@@ -71,26 +71,27 @@ const BY_THEME = Object.fromEntries(
 const FAVOURITES_DATE = ANILIST_UPDATED.split("-").reverse().join("/");
 // Carta (specs/mais-ou-menos/01-ficha-favoritos-temas.md, seção 6): as duas são iguais. Imagem em cima com as etiquetas
 // (Banner), nome, e o valor centralizado embaixo do nome (o número; "?" na carta do palpite) com a unidade.
-// No celular são compactas: as duas e os botões cabem em 375×667 sem rolar.
+// No celular (pedido do dono, 30/11): mais espaço e conteúdo maior; a 390×844 as duas e os botões cabem sem rolar, a 375×667 a
+// página rola ~77 px (specs/mais-ou-menos/01-ficha-favoritos-temas.md).
 const CARD = "relative flex flex-col overflow-hidden rounded-[22px] p-1.5 text-center shadow-pop md:rounded-[28px] md:p-2 md:shadow-pop-lg lg:min-h-120";
-const BODY = "relative flex flex-1 flex-col items-center justify-center px-3 pt-1 pb-1 md:px-5 md:pt-4 md:pb-5";
+const BODY = "relative flex flex-1 flex-col items-center justify-center px-3 pt-1 pb-1 max-sm:pt-2 max-sm:pb-3 max-sm:short:pb-1.5 md:px-5 md:pt-4 md:pb-5";
 const TITLE = "font-display leading-tight font-extrabold text-balance max-sm:w-full max-sm:truncate max-sm:leading-6 sm:text-2xl md:text-4xl";
 /**
- * Tamanho do nome no celular: sempre numa linha só (20 px; nome comprido diminui, e o muito comprido corta com "…"),
+ * Tamanho do nome no celular: sempre numa linha só (24 px; nome comprido diminui, e o muito comprido corta com "…"),
  * para as duas cartas terem a mesma altura e caberem em 375×667 com os botões.
  */
-const titleSize = (title: string) => (title.length <= 20 ? "max-sm:text-xl" : title.length <= 27 ? "max-sm:text-base" : title.length <= 36 ? "max-sm:text-sm" : "max-sm:text-xs");
-const NUMBER = "font-display text-3xl leading-none font-extrabold tabular-nums md:mt-2 md:text-7xl";
+const titleSize = (title: string) => (title.length <= 20 ? "max-sm:text-2xl" : title.length <= 27 ? "max-sm:text-xl" : title.length <= 36 ? "max-sm:text-base" : "max-sm:text-sm");
+const NUMBER = "font-display text-3xl leading-none font-extrabold tabular-nums max-sm:mt-2 max-sm:text-4xl md:mt-2 md:text-7xl";
 /** Pílula da categoria em cada carta, entre o nome e o valor ("ANO DE ESTREIA"): o que se compara na rodada. */
-const CAT_TAG = "mt-1 rounded-full bg-lime px-3 py-0.5 text-[10px] font-extrabold tracking-wide text-ink uppercase md:mt-2 md:px-4 md:py-1 md:text-xs";
+const CAT_TAG = "mt-1 rounded-full bg-lime px-3 py-0.5 text-[10px] font-extrabold tracking-wide text-ink uppercase max-sm:mt-3 max-sm:py-1 max-sm:text-[11px] md:mt-2 md:px-4 md:py-1 md:text-xs";
 /** Botões do fim de partida (na carta e na faixa fixa do celular). */
 const END_BTN = `inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold whitespace-nowrap active:translate-y-0.5 sm:h-auto sm:rounded-full sm:px-6 sm:py-3 ${FOCUS}`;
 /**
  * Faixa fixa no fim da tela, só no celular (até 640 px): só os botões da vez (Mais e Menos; no fim, Jogar de novo e
  * Compartilhar), com 44 px de altura e sem texto de apoio. Respeita a área segura do aparelho; a página ganha espaço
- * embaixo (pb-20) para nada ficar escondido atrás dela. Fica fora do <main>, que anima com transform.
+ * embaixo (80 px + a área segura) para nada ficar escondido atrás dela. Fica fora do <main>, que anima com transform.
  */
-const BAR = "fixed inset-x-0 bottom-0 z-30 border-t-2 border-track bg-paper px-6 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden";
+const BAR = "fixed inset-x-0 bottom-0 z-30 border-t-2 border-track bg-paper px-6 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden";
 const GUESS_BTN = `group flex h-11 items-center justify-center gap-1.5 rounded-2xl text-[15px] font-extrabold hover:-translate-y-0.5 active:translate-y-0.5 md:h-auto md:gap-2.5 md:py-4 md:text-base md:font-bold ${FOCUS}`;
 
 /** Confete do acerto: destino (--dx/--dy) e cor de cada pedacinho. */
@@ -246,25 +247,25 @@ export default function HigherLowerGame() {
   const newRecord = streak > bestBefore.current;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 pb-16 max-sm:pb-20 md:px-10">
+    <div className="mx-auto max-w-7xl px-6 pb-16 max-sm:pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-10">
       <SiteHeader />
 
       <main className="mt-6 animate-enter max-sm:mt-0">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 max-sm:gap-y-1.5 md:gap-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 max-sm:gap-y-1.5 max-sm:short:gap-y-1 md:gap-y-5">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className={`${BADGE} bg-lime text-ink`}>Mais ou Menos<span className="max-sm:hidden"> · infinito</span></span>
               <span className={`${BADGE} bg-track text-ink`}>Rodada {streak + (phase === "right" ? 0 : 1)}</span>
             </div>
             {/* título fixo e curto (uma linha em 375 e 1280); o que comparar fica no selo grande junto das cartas */}
-            <h1 className="mt-1 font-display text-xl leading-tight font-extrabold tracking-tight whitespace-nowrap text-ink sm:mt-3 sm:text-4xl md:mt-5 md:text-5xl">
+            <h1 className="mt-1 max-sm:short:mt-0 font-display text-xl leading-tight font-extrabold tracking-tight whitespace-nowrap text-ink sm:mt-3 sm:text-4xl md:mt-5 md:text-5xl">
               Compare os dois animes
             </h1>
           </div>
           <HigherLowerHud streak={streak} best={best} theme={THEMES_ENABLED ? <ThemeSelect value={theme} onChange={pickTheme} locked={locked} /> : undefined} />
         </div>
 
-        <div className="relative mt-2 grid gap-2.5 sm:mt-5 sm:gap-4 md:mt-7 lg:auto-rows-fr lg:grid-cols-2 lg:gap-5">
+        <div className="relative mt-2 grid gap-2.5 max-sm:short:mt-1 max-sm:short:gap-2 sm:mt-5 sm:gap-4 md:mt-7 lg:auto-rows-fr lg:grid-cols-2 lg:gap-5">
           {/* esquerda (em cima, no celular): o anime com o número à mostra. Na abertura as cartas entram com a página
               (animate-enter); só deslizam a partir da 2ª rodada (plays > 0) */}
           <section key={round ? `l-${round.left.title}` : "l"} className={`${CARD} bg-grape text-white ${plays ? "animate-slide-in" : ""}`}>

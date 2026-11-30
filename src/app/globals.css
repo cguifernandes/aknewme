@@ -2,6 +2,8 @@
 
 /* Telas baixas (ex.: notebook 1366×768 com zoom 125%) — compacta a home para caber em 100vh */
 @custom-variant short (@media (max-height: 760px));
+/* Telas muito baixas (ex.: iPhone SE no Safari, ~560 px visíveis): o login no celular esconde os 3 itens do roxo (spec 23) */
+@custom-variant tiny (@media (max-height: 620px));
 
 @theme {
   --color-grape: #4b2bd6;
