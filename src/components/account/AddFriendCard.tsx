@@ -63,11 +63,11 @@ export default function AddFriendCard({ myHandle, onSent }: { myHandle: string |
     : `${LIME_DARKEN} disabled:bg-track disabled:text-muted disabled:[background-image:none]`;
 
   return (
-    <section aria-labelledby="add-title" className="rounded-3xl bg-grape p-5 text-white">
-      <h2 id="add-title" className="font-display text-xl font-extrabold">
+    <section aria-labelledby="add-title" className="rounded-3xl bg-grape p-4 text-white sm:p-5">
+      <h2 id="add-title" className="font-display text-lg font-extrabold sm:text-xl">
         Adicionar amigo
       </h2>
-      <form onSubmit={add} noValidate className="mt-3">
+      <form onSubmit={add} noValidate className="mt-2.5 sm:mt-3">
         <div className="flex items-center gap-1.5 rounded-2xl bg-paper p-1.5 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lime">
           <span aria-hidden="true" className="font-bold text-grape">
             @
@@ -104,14 +104,14 @@ export default function AddFriendCard({ myHandle, onSent }: { myHandle: string |
       </form>
       {/* só o erro tem explicação embaixo (sem ela não dá para saber o que corrigir); some junto com o vermelho */}
       {result && !result.ok && (
-        <p id="add-error" className="mt-3 rounded-xl bg-paper px-3 py-2 text-sm font-bold text-danger">
+        <p id="add-error" className="mt-3 rounded-xl bg-paper px-3 py-1.5 text-[13px] font-bold text-danger sm:py-2 sm:text-sm">
           {result.text}
         </p>
       )}
       <p aria-live="polite" className="sr-only">
         {result ? result.text : ""}
       </p>
-      <p className="mt-3 text-sm text-on-grape">
+      <p className="mt-2.5 text-xs text-on-grape sm:mt-3 sm:text-sm">
         Seu usuário é <strong className="text-white">@{myHandle}</strong>. Passe para quem quiser te adicionar.
       </p>
     </section>

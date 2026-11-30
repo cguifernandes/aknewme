@@ -43,7 +43,7 @@ function errorText(error: string, provider: string | null): string {
 const showError = (message: string) => showToast(message, undefined, { place: "top-right", alert: true });
 
 // sem salas no lançamento (13-escopo-lancamento.md): só o que a conta dá hoje
-const PERKS = ["Adicione seus amigos pelo usuário", "Desafie um amigo com um link", "Saiba quando te mandam um pedido de amizade"];
+const PERKS = ["Adicione seus amigos pelo usuário", "Desafie um amigo com um link", "Saiba quando te mandam um pedido"];
 
 export default function LoginCard({ ready }: { ready: Record<Provider, boolean> }) {
   const router = useRouter();
@@ -110,15 +110,16 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
   }
 
   return (
-    <main className={`grid min-h-screen min-[801px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]`}>
+    <main className={`flex min-h-dvh flex-col bg-grape min-[801px]:grid min-[801px]:min-h-screen min-[801px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] min-[801px]:bg-transparent`}>
+      {/* até 800 px (spec 23): roxo na tela toda e o painel branco de entrar embaixo, com os cantos de cima arredondados */}
       {/* Brand panel */}
       <section
         aria-labelledby="hero-title"
-        className={`relative flex flex-col justify-between gap-7 overflow-hidden bg-grape px-6 pt-7 pb-8 text-paper min-[801px]:min-h-screen min-[801px]:gap-0 min-[801px]:p-[clamp(32px,6vw,72px)]`}
+        className={`relative flex flex-col justify-between gap-7 overflow-hidden bg-grape px-6 pt-6 pb-8 text-paper max-[800px]:flex-1 max-[800px]:short:pt-5 min-[801px]:min-h-screen min-[801px]:gap-0 min-[801px]:p-[clamp(32px,6vw,72px)]`}
       >
         <Logo light className="w-fit rounded leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lime" />
         <div className="relative z-10">
-          <h1 id="hero-title" className={`mb-[18px] max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
+          <h1 id="hero-title" className={`mb-[18px] max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight max-[800px]:short:text-[28px] min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
             Jogue o desafio de anime de hoje.
           </h1>
           <p className={`max-w-[40ch] text-base leading-normal text-on-grape min-[801px]:text-lg`}>
@@ -148,14 +149,14 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
       <section
         aria-labelledby={phase === "buttons" ? "auth-title" : undefined}
         aria-label={phase === "buttons" ? undefined : "Escolha seu usuário"}
-        className={`grid place-items-center px-5 pt-9 pb-12 min-[801px]:px-6 min-[801px]:py-[clamp(32px,5vw,64px)]`}
+        className={`grid grid-cols-1 place-items-center px-5 pt-9 pb-12 max-[800px]:mt-auto max-[800px]:rounded-t-[28px] max-[800px]:bg-paper max-[800px]:px-6 max-[800px]:pt-8 max-[800px]:pb-10 min-[801px]:px-6 min-[801px]:py-[clamp(32px,5vw,64px)]`}
       >
         {phase === "checking" && (
           <Loading />
         )}
         {phase === "step" && me && (
           // o passo 2 entra deslizando no lugar dos botões (animate-slide-in do projeto; parado com movimento reduzido)
-          <div className="w-full max-w-[420px] animate-slide-in">
+          <div className="w-full max-w-[420px] min-w-0 animate-slide-in">
             <HandleStep
               me={me}
               step
@@ -176,7 +177,7 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
           <h2 id="auth-title" className={`mb-2 font-display text-[28px] leading-[1.2] font-extrabold tracking-tight text-ink min-[801px]:text-[32px]`}>
             Entrar
           </h2>
-          <p className="mb-7 text-base leading-normal text-muted">Seus duelos ficam na sua conta.</p>
+          <p className="mb-7 text-base leading-normal text-muted max-[800px]:short:mb-5">Seus duelos ficam na sua conta.</p>
 
           {(!ready.google || !ready.discord) && (
             <p className="mb-3 text-sm text-muted" role="status">

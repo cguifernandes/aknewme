@@ -179,3 +179,17 @@ Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), br
 - **Paginação (14):** a 1ª carga vem do servidor, sem `/api/friends`. A página 3 busca só ela (`list=friends&page=3`), com o Loading na lista e a altura igual (702 → 702 e 1222 → 1222 px).
 
 Aprovada pelo QA em 28/11/2026.
+- **"Adicionar amigo" mais compacto no celular (30/11, pedido do dono):** abaixo de `sm`, em `AddFriendCard.tsx`, o cartão passou a `p-4`, o título a `text-lg`, o form a `mt-2.5`, o "Seu usuário é @…" a `text-xs mt-2.5` e o chip de erro a `text-[13px] py-1.5`. O campo segue com 16 px (o iPhone dá zoom abaixo disso) e o "Enviar" segue com `min-h-10`. No computador nada muda.
+
+### QA do cartão compacto (30/11)
+
+Testado pelo bot de QA: build de produção (cópia na 3100), branch `teste-login` e contas `qa_*` apagadas. 16 ✓ no `ui-10b`.
+
+- **375:** padding de 16 px, título de 18 px, form com margem de 10 px e "Seu usuário é @…" em 12 px. Nada cortado e sem rolagem lateral (cartão de 341 px).
+- **Campo:** letra de 16 px a 375 e a 1280, sem zoom no iPhone.
+- **"Enviar":** 40 px de altura nos dois tamanhos.
+- **Erro:** o X vermelho e o chip "Nenhum jogador tem esse usuário." aparecem, a 375 com 13 px e padding de 6 px. O leitor de tela lê o erro.
+- **Enviado:** o check verde aparece, sem chip, e o leitor de tela lê "Pedido enviado".
+- **1280:** igual ao de antes: padding de 20 px, título de 20 px, form com margem de 12 px, "Seu usuário" em 14 px, chip com 14 px e padding de 8 px.
+
+Aprovado pelo QA em 30/11/2026.

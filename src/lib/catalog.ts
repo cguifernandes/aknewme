@@ -10,11 +10,11 @@ import { CATALOGO_V1 } from "@/data/animes/catalogo-v1";
  * ponytail: provisório (26/11/2026 = #201; #203 = 28/11/2026).
  */
 /**
- * Primeiro desafio do catálogo novo. PROVISÓRIO: 205 (30/11), porque o #203 (28/11) já começou no ar com o catálogo
- * antigo. O valor final é o dia seguinte ao deploy (o dono vai dizer). scripts/check-live.mjs compara os dias 1 até
+ * Primeiro desafio do catálogo novo. PROVISÓRIO: 212 (07/12); era 205 (30/11), que passou sem deploy, então foi
+ * empurrado (dono, 30/11). O valor final é o dia seguinte ao deploy em produção (o dono vai dizer). scripts/check-live.mjs compara os dias 1 até
  * CATALOG_V2_FROM − 1 com o código no ar (HEAD) e falha se algum mudar.
  */
-export const CATALOG_V2_FROM = 205;
+export const CATALOG_V2_FROM = 212;
 
 /** Lista de onde o dia sorteia, com a popularidade e as aberturas com áudio que valem para ela. */
 export type Catalog = {
