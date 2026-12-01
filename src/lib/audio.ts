@@ -17,16 +17,24 @@ export function playOpening(
   onError: () => void,
   start = 0,
 ): Playback {
-  // #t= já pede ao navegador para começar dali; o currentTime confirma quando os dados do áudio chegam
-  const audio = new Audio(start > 0 ? `${src}#t=${start}` : src);
-  if (start > 0) {
-    audio.currentTime = start;
-    audio.addEventListener("loadedmetadata", () => {
-      if (audio.currentTime < start) audio.currentTime = start;
-    });
-  }
+  // Sem #t= e sem mexer no currentTime antes dos metadados: no Safari do iPhone isso deixava o tempo do áudio sem andar
+  // como esperado e o trecho tocava sem parar (01/12). O pulo para `start` só acontece com os metadados; se o navegador
+  // ignorar, o trecho toca desde 0 e a conta abaixo (a partir de `start`) só deixa o silêncio do começo a mais.
+  const audio = new Audio(src);
+  if (start > 0)
+    audio.addEventListener(
+      "loadedmetadata",
+      () => {
+        try {
+          if (audio.currentTime < start) audio.currentTime = start;
+        } catch {}
+      },
+      { once: true },
+    );
   let raf = 0;
   let stopped = false;
+  /** Quando o play começou (relógio da página): trava de segurança caso o tempo do áudio não ande */
+  let playedAt = 0;
 
   const setSound = ({ volume, muted }: Sound) => {
     audio.volume = volume;
@@ -52,15 +60,19 @@ export function playOpening(
 
   const tick = () => {
     if (stopped) return;
-    const t = Math.max(0, audio.currentTime - start);
-    if (t >= seconds) return end();
-    onTick(t);
+    const now = audio.currentTime;
+    const t = Number.isFinite(now) ? Math.max(0, now - start) : 0;
+    // trava: nunca toca mais que o trecho + o começo em silêncio + 4 s de folga para a rede, mesmo se o currentTime travar
+    const wall = (performance.now() - playedAt) / 1000;
+    if (t >= seconds || wall >= seconds + start + 4) return end();
+    onTick(Math.min(t, seconds));
     raf = requestAnimationFrame(tick);
   };
 
   audio.addEventListener("ended", end);
   audio.addEventListener("error", fail);
   audio.play().then(() => {
+    playedAt = performance.now();
     raf = requestAnimationFrame(tick);
   }, fail);
   return { stop, setSound };

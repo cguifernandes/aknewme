@@ -264,7 +264,8 @@ export default function ChallengeModes({
                         href={MODE_PATH[m]}
                         // não jogado: o lime que escurece (LIME_DARKEN); o duelo sai depois de jogar
                         aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}
-                        className={`${CARD_MAIN} grid-flow-col gap-2 ${LIME_DARKEN} ${CARD_FOCUS}`}
+                        // justify-center: sem ele, as 2 colunas da grade esticam no cartão largo (celular) e a seta vai para o canto
+                        className={`${CARD_MAIN} grid-flow-col justify-center gap-2 ${LIME_DARKEN} ${CARD_FOCUS}`}
                       >
                         Jogue agora <Icon icon={faArrowRight} className="text-xs" />
                       </Link>

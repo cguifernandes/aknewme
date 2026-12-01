@@ -76,11 +76,14 @@ register("./ts-alias-hooks.mjs", import.meta.url);
 const game = await import("../src/lib/game.ts");
 const { dailyPosts } = await import("../src/lib/xposts.ts");
 const last = Number(process.argv[2]);
+// o OpeningGame antigo passava a semente (dia × 31 + 11); desde 18318bb (01/12) passa o dia e o pickOpening faz a conta
+const { readFileSync } = await import("node:fs");
+const OLD_SEED = readFileSync(new URL("../src/components/games/OpeningGame.tsx", import.meta.url), "utf8").includes("n * 31 + 11");
 const out = [];
 for (let d = 1; d <= last; d++) {
   const pick = (m) => game.dailyAnimes(m, d).map((a) => a.title);
   const op = game.dailyAnimes("opening", d)[0];
-  out.push({ emoji: pick("emoji"), opening: pick("opening"), pistas: pick("pistas"), song: game.pickOpening(op, d * 31 + 11).name, posts: dailyPosts(d).map((p) => ({ slot: p.slot, kind: p.kind, answer: p.answer ?? null, keep: p.keep ?? null, image: p.image ?? null })) });
+  out.push({ emoji: pick("emoji"), opening: pick("opening"), pistas: pick("pistas"), song: game.pickOpening(op, OLD_SEED ? d * 31 + 11 : d).name, posts: dailyPosts(d).map((p) => ({ slot: p.slot, kind: p.kind, answer: p.answer ?? null, keep: p.keep ?? null, image: p.image ?? null })) });
 }
 process.stdout.write(JSON.stringify(out));
 `,

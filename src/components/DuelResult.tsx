@@ -231,8 +231,9 @@ export function DuelRounds({
           {title}
           <span className="flex shrink-0">
             <span className="w-10 text-center">Você</span>
-            <span className="w-10 truncate text-center">
-              {initials(rival.nick)}
+            {/* as 3 primeiras letras do nome do amigo ("GUI"), pedido do dono (01/12); o nome inteiro fica no title */}
+            <span className="w-10 truncate text-center" title={rival.nick}>
+              {Array.from(rival.nick.trim()).slice(0, 3).join("")}
             </span>
           </span>
         </p>
