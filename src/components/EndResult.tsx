@@ -5,7 +5,7 @@ import { HeartIcon } from "./icons";
 import { Tile, tileBg, tileLabel } from "./ResultTiles";
 
 /** Opening: o que cada quadradinho quer dizer na lista de tentativas. */
-const STATUS: Record<string, string> = { "🟩": "acertou", "🟨": "resgate", "🟥": "errou", "⬛": "pulou" };
+const STATUS: Record<string, string> = { "🟩": "Acertou", "🟨": "Resgate", "🟥": "Errou", "⬛": "Pulou" };
 /** Selo de cada linha da lista: o quadradinho com ✓/✗ do site; o "não usado" vira um tracejado (o do site é claro demais sobre o roxo). */
 function Mark({ t }: { t: string }) {
   if (t === "⬜") return <span aria-hidden="true" className="size-6 shrink-0 rounded-md border-2 border-dashed border-lavender/40" />;
