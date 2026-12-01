@@ -18,6 +18,8 @@ import {
   type GameMode,
 } from "@/lib/game";
 import { X_FOLLOW_URL, X_HANDLE } from "@/lib/site";
+import { navigateStart } from "@/components/NavProgress";
+import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE } from "@/components/pageHeader";
 
 const MODES = Object.keys(MODE_LABEL) as GameMode[];
 const PAGE = 14; // o arquivo vai só até as duas últimas semanas; desafios mais antigos saem da lista
@@ -67,6 +69,7 @@ export default function ArchivePage() {
     for (let d = first; d <= last; d++) for (const m of MODES) if (isNew(d, m)) open.push([d, m]);
     if (!open.length) return;
     const [d, m] = open[Math.floor(Math.random() * open.length)];
+    navigateStart();
     router.push(`${MODE_PATH[m]}?day=${d}`);
   }
   const hasNew = past > 0 && Array.from({ length: past }, (_, i) => first + i).some((d) => MODES.some((m) => isNew(d, m)));
@@ -75,10 +78,10 @@ export default function ArchivePage() {
     <div className="mx-auto max-w-7xl px-6 pb-16 md:px-10">
       <SiteHeader />
       <main className="mt-6 animate-enter">
-        <h1 className="mt-2 font-display text-4xl font-extrabold text-balance tracking-tight text-ink md:text-5xl">
+        <h1 className={PAGE_TITLE}>
           Desafios anteriores
         </h1>
-        <p className="mt-2 text-lg leading-relaxed text-muted">
+        <p className={PAGE_LEAD}>
           Jogue os dias que você perdeu nas últimas duas semanas. Eles não contam nas estatísticas nem na sequência.
         </p>
 
@@ -110,7 +113,7 @@ export default function ArchivePage() {
             <p className="mx-auto flex size-12 items-center justify-center rounded-full bg-white text-grape">
               <LockIcon />
             </p>
-            <h2 className="mt-4 font-display text-2xl font-extrabold">
+            <h2 className={`mt-4 ${PAGE_SECTION}`}>
               {past > 0
                 ? `${past} dias de desafios, nos três modos`
                 : "Todos os desafios, nos três modos"}
@@ -162,7 +165,7 @@ export default function ArchivePage() {
                   type="button"
                   onClick={playRandom}
                   disabled={!hasNew}
-                  className={`inline-flex items-center justify-center gap-2 rounded-full bg-grape px-6 py-3 text-sm font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 disabled:opacity-50 max-sm:w-full ${FOCUS}`}
+                  className={`inline-flex items-center justify-center gap-2 rounded-full bg-grape px-6 py-3 text-sm font-bold text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink active:translate-y-0.5 max-sm:w-full ${FOCUS}`}
                 >
                   <Icon icon={faShuffle} /> Jogar um aleatório
                 </button>

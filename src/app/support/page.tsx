@@ -1,7 +1,9 @@
 import SiteHeader from "@/components/SiteHeader";
 import SupportCard from "@/components/SupportCard";
 import Watermark from "@/components/Watermark";
+import { LINK } from "@/components/account/ui";
 import { pageMetadata, X_HANDLE, X_URL } from "@/lib/site";
+import { PAGE_BADGE, PAGE_LEAD, PAGE_TITLE } from "@/components/pageHeader";
 
 export const metadata = pageMetadata(
   "Apoie o projeto",
@@ -17,14 +19,14 @@ export default function SupportPage() {
 
       {/* texto centralizado e o card de apoio logo abaixo */}
       <main className="mt-6 animate-enter w-full items-center gap-10 lg:mt-12 flex flex-col">
-        <div className="flex w-full flex-col items-center gap-y-2">
-          <span className="rounded-full text-center w-fit bg-lime px-4 py-1.5 text-sm font-bold text-ink">
+        <div className="flex w-full flex-col items-center">
+          <span className={`${PAGE_BADGE} bg-lime text-center text-ink`}>
             Apoie o projeto
           </span>
-          <h1 className="max-w-3xl text-center font-display text-3xl leading-[1.02] font-extrabold tracking-tight text-balance text-ink">
+          <h1 className={`max-w-3xl text-center ${PAGE_TITLE}`}>
             Curtiu o projeto? Dá uma força pra ele continuar.
           </h1>
-          <p className="max-w-3xl text-center text-lg leading-relaxed text-muted">
+          <p className={`max-w-3xl text-center ${PAGE_LEAD}`}>
             O jogo é de graça e feito por fãs. Com uma doação no Buy Me a
             Coffee ou comprando nas lojas pelos nossos links, você ajuda a pagar o
             servidor e a trazer mais animes e aberturas.
@@ -35,7 +37,7 @@ export default function SupportPage() {
               href={X_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-grape underline decoration-2 underline-offset-2 hover:text-grape-deep"
+              className={LINK}
             >
               @{X_HANDLE} no X
             </a>{" "}

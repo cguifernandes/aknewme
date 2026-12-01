@@ -1,5 +1,6 @@
 import { X_URL } from "@/lib/site";
 import type { BotLog, LogLevel } from "@/lib/xbot";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 const LEVEL: Record<LogLevel, { label: string; color: string }> = {
   info: { label: "info", color: "text-lavender" },
@@ -38,7 +39,7 @@ export default function PlaysBotLog({ logs }: { logs: BotLog[] }) {
   return (
     <section className="mt-4 rounded-3xl bg-ink p-5 text-white shadow-pop sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-extrabold">Console do bot do X</h2>
+        <h2 className={PAGE_SECTION}>Console do bot do X</h2>
         <p className="text-xs text-lavender">
           últimas {logs.length} linhas · {errors} {errors === 1 ? "erro" : "erros"} · horário de Brasília
         </p>

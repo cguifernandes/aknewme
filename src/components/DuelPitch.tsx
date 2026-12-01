@@ -83,7 +83,7 @@ export default function DuelPitch({
       </p>
 
       {/* a chave muda quando a tela aparece: as animações de entrada recomeçam */}
-      <div key={active ? "on" : "off"} className={`mt-4 overflow-hidden rounded-2xl bg-grape text-white ${active ? "animate-pop" : ""}`}>
+      <div key={active ? "on" : "off"} className={`mt-4 overflow-hidden rounded-2xl bg-grape text-white max-sm:mt-3 ${active ? "animate-pop" : ""}`}>
         <div className="px-4 pt-3 pb-4">
           <p className="flex items-center justify-between gap-2">
             <span className={`${CHIP} bg-ink/50`}>
@@ -178,18 +178,18 @@ export default function DuelPitch({
         {result && friend ? (
           <p
             key={`${friend.nick}:${friend.t}`}
-            className={`px-4 py-2.5 text-center font-display text-sm font-extrabold ${
+            className={`px-4 py-2.5 text-center font-display text-sm font-extrabold max-sm:py-2 ${
               result === "win" ? "bg-lime text-ink" : result === "lose" ? "bg-blush text-ink" : "bg-sun text-ink"
             }`}
           >
             {result === "win" ? "Você venceu o duelo!" : result === "lose" ? `${friend.nick} venceu o duelo` : "Deu empate!"}
           </p>
         ) : (
-          <p className="bg-grape-deep px-4 py-2.5 text-center text-xs font-semibold">{DUEL_RULE[mode]}</p>
+          <p className="bg-grape-deep px-4 py-2.5 text-center text-xs font-semibold max-sm:py-2">{DUEL_RULE[mode]}</p>
         )}
       </div>
 
-      <div className="mt-3 rounded-2xl border-2 border-track p-3">
+      <div className="mt-3 rounded-2xl border-2 border-track p-3 max-sm:mt-2 max-sm:p-2.5">
         <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-bold text-ink">
           Seus duelos esta semana
           {week.length > 0 && (

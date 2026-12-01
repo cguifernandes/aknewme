@@ -86,7 +86,7 @@ function NextTimer({ countdown, next }: Pick<Props, "countdown" | "next">) {
   const soon = h === "00";
   return (
     <div className="mt-auto pt-4">
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 max-sm:py-2.5">
         <p className="text-[11px] leading-tight font-bold tracking-wider text-lime uppercase">
           Próximo desafio
           <span className="block text-sm tracking-normal text-white normal-case">{soon ? `#${next} já vem aí` : `#${next}`}</span>
@@ -127,7 +127,7 @@ export default function EndResult({ mode, day, tiles, extra, summary, animes, tr
   const lives = extra.split("❤️").length - 1;
   const totalLives = lives + extra.split("🖤").length - 1;
   return (
-    <section className="flex min-w-0 flex-col bg-grape p-5 text-white">
+    <section className="flex min-w-0 flex-col bg-grape p-5 text-white max-sm:p-4">
       {/* no celular o "Fechar" da janela fica neste canto: a data não encosta nele */}
       <p className="flex items-center justify-between gap-2 max-md:justify-start">
         <span className="font-display text-xl font-extrabold tracking-tight">

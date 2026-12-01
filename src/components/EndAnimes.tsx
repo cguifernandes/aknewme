@@ -32,15 +32,17 @@ export default function EndAnimes({
   if (!animes.length) return null;
 
   if (mode === "emoji") {
-    // grade de 6 colunas: com 5 animes, os 3 primeiros ocupam 2 cada e os 2 últimos, 3 cada; fora isso, 2 por linha
-    const span = (i: number) => (animes.length === 5 && i < 3 ? "col-span-2" : "col-span-3");
+    // computador (sm+): grade de 6 colunas; com 5 animes, os 3 primeiros ocupam 2 cada e os 2 últimos, 3 cada; fora isso,
+    // 2 por linha. Celular: 2 colunas, e o último de uma quantidade ímpar ocupa a linha toda (com 5: 2 + 2 + 1, pedido do dono)
+    const span = (i: number) =>
+      `${animes.length % 2 === 1 && i === animes.length - 1 ? "col-span-2" : "col-span-1"} ${animes.length === 5 && i < 3 ? "sm:col-span-2" : "sm:col-span-3"}`;
     return (
       <div>
         <p className={`${LABEL} mb-1.5 flex justify-between gap-2`}>
           Os animes de hoje
           {rival && <span className="truncate normal-case">você · {rival.nick}</span>}
         </p>
-        <ol className="grid grid-cols-6 gap-2">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-6">
           {animes.map((a, i) => {
             const mine = tiles[i] ?? "⬜";
             const theirs = rival?.tiles[i] ?? "⬜";
