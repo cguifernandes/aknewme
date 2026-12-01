@@ -10,7 +10,6 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useRef, useState } from "react";
-import { BADGE } from "@/components/badge";
 import { Banner } from "@/components/HigherLowerFacts";
 import HigherLowerHud from "@/components/HigherLowerHud";
 import ThemeSelect from "@/components/HigherLowerThemes";
@@ -47,6 +46,7 @@ import { dailyNumber } from "@/lib/game";
 import { sendPlayed } from "@/lib/metrics";
 import { track } from "@/lib/pixel";
 import { shareOrCopy } from "@/lib/share";
+import { PAGE_BADGE, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 /** Último dia em que este navegador começou uma partida (conta "pessoas" no painel /plays). */
 const DAY_KEY = "aknewme.hl.day";
@@ -71,10 +71,9 @@ const BY_THEME = Object.fromEntries(
 const FAVOURITES_DATE = ANILIST_UPDATED.split("-").reverse().join("/");
 // Carta (specs/mais-ou-menos/01-ficha-favoritos-temas.md, seção 6): as duas são iguais. Imagem em cima com as etiquetas
 // (Banner), nome, e o valor centralizado embaixo do nome (o número; "?" na carta do palpite) com a unidade.
-// No celular (pedido do dono, 30/11): mais espaço e conteúdo maior; a 390×844 as duas e os botões cabem sem rolar, a 375×667 a
-// página rola ~77 px (specs/mais-ou-menos/01-ficha-favoritos-temas.md).
+// No celular (pedido do dono, 30/11): mais espaço e conteúdo maior; a página pode rolar (specs/mais-ou-menos/01-ficha-favoritos-temas.md).
 const CARD = "relative flex flex-col overflow-hidden rounded-[22px] p-1.5 text-center shadow-pop md:rounded-[28px] md:p-2 md:shadow-pop-lg lg:min-h-120";
-const BODY = "relative flex flex-1 flex-col items-center justify-center px-3 pt-1 pb-1 max-sm:pt-2 max-sm:pb-3 max-sm:short:pb-1.5 md:px-5 md:pt-4 md:pb-5";
+const BODY = "relative flex flex-1 flex-col items-center justify-center px-3 pt-1 pb-1 max-sm:pt-2 max-sm:pb-5 md:px-5 md:pt-4 md:pb-5";
 const TITLE = "font-display leading-tight font-extrabold text-balance max-sm:w-full max-sm:truncate max-sm:leading-6 sm:text-2xl md:text-4xl";
 /**
  * Tamanho do nome no celular: sempre numa linha só (24 px; nome comprido diminui, e o muito comprido corta com "…"),
@@ -251,21 +250,21 @@ export default function HigherLowerGame() {
       <SiteHeader />
 
       <main className="mt-6 animate-enter max-sm:mt-0">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 max-sm:gap-y-1.5 max-sm:short:gap-y-1 md:gap-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 max-sm:gap-y-5 md:gap-y-5">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className={`${BADGE} bg-lime text-ink`}>Mais ou Menos<span className="max-sm:hidden"> · infinito</span></span>
-              <span className={`${BADGE} bg-track text-ink`}>Rodada {streak + (phase === "right" ? 0 : 1)}</span>
+              <span className={`${PAGE_BADGE} bg-lime text-ink`}>Mais ou Menos<span className="max-sm:hidden"> · infinito</span></span>
+              <span className={`${PAGE_BADGE} bg-track text-ink`}>Rodada {streak + (phase === "right" ? 0 : 1)}</span>
             </div>
             {/* título fixo e curto (uma linha em 375 e 1280); o que comparar fica no selo grande junto das cartas */}
-            <h1 className="mt-1 max-sm:short:mt-0 font-display text-xl leading-tight font-extrabold tracking-tight whitespace-nowrap text-ink sm:mt-3 sm:text-4xl md:mt-5 md:text-5xl">
+            <h1 className={`mt-3 md:mt-5 ${PAGE_TITLE_TEXT}`}>
               Compare os dois animes
             </h1>
           </div>
           <HigherLowerHud streak={streak} best={best} theme={THEMES_ENABLED ? <ThemeSelect value={theme} onChange={pickTheme} locked={locked} /> : undefined} />
         </div>
 
-        <div className="relative mt-2 grid gap-2.5 max-sm:short:mt-1 max-sm:short:gap-2 sm:mt-5 sm:gap-4 md:mt-7 lg:auto-rows-fr lg:grid-cols-2 lg:gap-5">
+        <div className="relative mt-2 grid gap-2.5 max-sm:mt-6 sm:mt-5 sm:gap-4 md:mt-7 lg:auto-rows-fr lg:grid-cols-2 lg:gap-5">
           {/* esquerda (em cima, no celular): o anime com o número à mostra. Na abertura as cartas entram com a página
               (animate-enter); só deslizam a partir da 2ª rodada (plays > 0) */}
           <section key={round ? `l-${round.left.title}` : "l"} className={`${CARD} bg-grape text-white ${plays ? "animate-slide-in" : ""}`}>
@@ -405,8 +404,9 @@ export default function HigherLowerGame() {
             `${phase === "right" ? "Acertou" : "Errou"}: ${round.right.title} ${c.verb} ${formatValue(valueOf(round.right, cat), cat)} ${c.unit}`}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 max-md:mt-7 max-md:flex-col max-md:justify-center">
-          <div className="flex min-h-6 flex-wrap items-center gap-2 max-md:justify-center max-md:gap-1.5">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 max-md:mt-7 max-md:flex-col max-md:justify-center max-sm:mt-6">
+          {/* sem jogadas ainda, a linha vazia (24 px + o espaço) some no celular: os créditos ficam no espaço padrão */}
+          <div className="flex min-h-6 flex-wrap items-center gap-2 max-md:justify-center max-md:gap-1.5 max-sm:empty:hidden">
             {recent.length > 0 && (
               <>
                 <span className="mr-1 text-sm font-bold whitespace-nowrap text-ink max-md:text-xs">Últimas jogadas</span>

@@ -225,7 +225,12 @@ dialog {
    ::backdrop (ink a 60%) dá sobre o fundo claro, e a faixa some no escuro. */
 html:has(dialog[open]) {
   overflow: hidden;
+  overscroll-behavior: none; /* iOS: o puxão não passa para a página de trás (specs/visual/10, R5) */
   background: color-mix(in srgb, var(--color-ink) 60%, var(--color-paper));
+}
+
+html:has(dialog[open]) body {
+  overflow: hidden;
 }
 
 /* O Tailwind v4 não põe mais cursor de "mãozinha" em botões; devolve para todos */

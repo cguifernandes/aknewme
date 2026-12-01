@@ -8,6 +8,7 @@ import Loading from "../Loading";
 import { DeleteAccount, SignOutButton } from "./AccountActions";
 import { openProfileEdit } from "./profileEdit";
 import { Alert, BTN_SMALL, LINK, ProfileAvatar } from "./ui";
+import { PAGE_SECTION, PAGE_TITLE } from "@/components/pageHeader";
 
 /**
  * Página da conta (/account, specs/login-duelo/08-conta.md): cartão com foto, nome e @; "Seu @" com Trocar (ou
@@ -48,7 +49,7 @@ export default function AccountPage() {
   const SECTION = "mt-6 rounded-3xl border-2 border-track p-5";
   return (
     <main className="mx-auto mt-6 w-full max-w-xl animate-enter pb-12">
-      <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink">Sua conta</h1>
+      <h1 className={PAGE_TITLE}>Sua conta</h1>
 
       <section className="mt-6 flex items-center gap-4 rounded-3xl bg-track p-5" aria-label="Perfil">
         <ProfileAvatar image={me.image} name={me.name} size={64} className="text-xl" />
@@ -61,7 +62,7 @@ export default function AccountPage() {
       <section className={SECTION} aria-labelledby="handle-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="handle-title" className="font-display text-xl font-extrabold text-ink">
+            <h2 id="handle-title" className={PAGE_SECTION}>
               Seu usuário
             </h2>
             <p className="text-muted">{me.handle ? `@${me.handle}` : "Você ainda não escolheu um usuário."}</p>
@@ -76,7 +77,7 @@ export default function AccountPage() {
       </section>
 
       <section className={SECTION} aria-labelledby="session-title">
-        <h2 id="session-title" className="font-display text-xl font-extrabold text-ink">
+        <h2 id="session-title" className={PAGE_SECTION}>
           Sessão
         </h2>
         <p className="mt-1 text-sm text-muted">Ao sair, seus amigos continuam guardados.</p>
@@ -86,7 +87,7 @@ export default function AccountPage() {
       </section>
 
       <section className={SECTION} aria-labelledby="delete-section-title">
-        <h2 id="delete-section-title" className="font-display text-xl font-extrabold text-ink">
+        <h2 id="delete-section-title" className={PAGE_SECTION}>
           Excluir conta
         </h2>
         <p className="mt-1 mb-3 text-sm text-muted">Apaga sua conta, seus amigos e seu usuário. Pede confirmação antes.</p>

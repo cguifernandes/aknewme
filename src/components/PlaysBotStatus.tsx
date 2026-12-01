@@ -1,6 +1,7 @@
 import vercel from "../../vercel.json";
 import { EPOCH_UTC } from "@/lib/game";
 import type { BotLog } from "@/lib/xbot";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 type State = "ok" | "fail" | "wait";
 export type Check = { label: string; state: State; detail: string };
@@ -89,7 +90,7 @@ export default function PlaysBotStatus({ checks }: { checks: Check[] }) {
   return (
     <section className="mt-4 rounded-3xl bg-ink p-5 text-white shadow-pop sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-extrabold">Status do bot do X</h2>
+        <h2 className={PAGE_SECTION}>Status do bot do X</h2>
         <span className={`rounded-full px-4 py-1.5 text-sm font-bold ${badge}`}>{title}</span>
       </div>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

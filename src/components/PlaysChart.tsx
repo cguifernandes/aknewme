@@ -1,4 +1,5 @@
 import { date, num, PANEL, visits, type DayRow } from "@/lib/plays";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 /** Teto "redondo" do eixo (múltiplo de 3: as linhas de 1/3 e 2/3 dão números inteiros). */
 function ceiling(max: number) {
@@ -18,7 +19,7 @@ export default function PlaysChart({ rows }: { rows: DayRow[] }) {
     <section className={`${PANEL} flex flex-col`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-extrabold">Últimos {days.length} dias</h2>
+          <h2 className={PAGE_SECTION}>Últimos {days.length} dias</h2>
           <p className="mt-0.5 text-xs text-muted">
             Pico de {visits(peak.c)} visitas em {date(peak.day)} · passe o mouse nas barras
           </p>

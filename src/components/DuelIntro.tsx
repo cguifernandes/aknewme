@@ -35,6 +35,7 @@ import Logo from "./Logo";
 import CluesGame from "./games/CluesGame";
 import EmojiGame from "./games/EmojiGame";
 import OpeningGame from "./games/OpeningGame";
+import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 /** O que é "o mesmo desafio" em cada modo. */
 const SAME: Record<GameMode, string> = {
@@ -143,10 +144,10 @@ export default function DuelIntro() {
       <div className="mx-auto max-w-7xl px-6 pb-12 md:px-10">
         {header}
         <main className="mt-6 animate-enter">
-          <h1 className="font-display text-4xl font-extrabold text-ink">
+          <h1 className={PAGE_TITLE_TEXT}>
             {ended ? DUEL_TEXT.ended : "Esse desafio não abriu"}
           </h1>
-          <p className="mt-2 text-muted">
+          <p className={PAGE_LEAD}>
             {ended
               ? DUEL_TEXT.endedHint
               : "O link pode ter sido cortado, ou o desafio é de um dia que ainda não chegou aqui."}
@@ -215,7 +216,7 @@ export default function DuelIntro() {
               </div>
             </div>
             <h1
-              className="mt-6 animate-enter font-display text-4xl leading-tight font-extrabold text-balance md:text-5xl"
+              className={`mt-6 animate-enter ${PAGE_TITLE_TEXT}`}
               style={delay(280)}
             >
               {challengeLine(mode, c.tiles, c.won, c.day)} Consegue bater?
@@ -300,7 +301,7 @@ export default function DuelIntro() {
         </section>
 
         <section className="animate-enter" style={delay(300)}>
-          <h2 className="font-display text-2xl font-extrabold text-ink">
+          <h2 className={PAGE_SECTION}>
             Como funciona o duelo
           </h2>
           <ol className="mt-4 space-y-3">

@@ -38,6 +38,8 @@ export type NotificationItem = {
 export type NotifyState = { unread: number; items: NotificationItem[] };
 
 export const NOTIFY_EVENT = "aknewme:notifications";
+/** A versão das notificações mudou (spec 21): toda mudança de amizade também muda, então /friends relê as listas (spec 10) */
+export const NOTIFY_VERSION_EVENT = "aknewme:notifications-version";
 /** Consulta leve da versão (spec 21): com a aba visível, a cada 3 s; a lista só é buscada quando a versão muda */
 export const VERSION_MS = 3_000;
 /** Busca completa de reserva com a versão funcionando (spec 21) */
@@ -192,7 +194,10 @@ async function checkVersion() {
     return;
   }
   versionOk = true;
-  if (lastV !== undefined && r.data.v !== lastV) void refresh();
+  if (lastV !== undefined && r.data.v !== lastV) {
+    void refresh();
+    window.dispatchEvent(new Event(NOTIFY_VERSION_EVENT));
+  }
   lastV = r.data.v;
 }
 

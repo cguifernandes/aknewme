@@ -27,11 +27,13 @@ import { useReadOnArrival } from "./Notifications";
 import {
   notificationAction,
   NOTIFY_EVENT,
+  NOTIFY_VERSION_EVENT,
   refreshNotifications,
   notifyState,
   type NotificationItem,
 } from "@/lib/notify";
 import { Alert, LINK, ProfileAvatar, Spinner } from "./ui";
+import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 /** O que vem do servidor (na 1ª carga, pela página; depois, por /api/friends): só a página de cada lista (10) e os totais (paginação no banco, 14-duelos-na-conta-e-paginacao.md) */
 export type Lists = {
@@ -145,7 +147,14 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
     };
     onNotify();
     window.addEventListener(NOTIFY_EVENT, onNotify);
-    return () => window.removeEventListener(NOTIFY_EVENT, onNotify);
+    // a versão mudou (spec 21): toda mudança de amizade muda a versão dos dois, mesmo sem aviso (ex.: remover amigo).
+    // Relê as listas no lugar, na mesma página e sem Loading (spec 10, A2 e A3)
+    const onVersion = () => void load();
+    window.addEventListener(NOTIFY_VERSION_EVENT, onVersion);
+    return () => {
+      window.removeEventListener(NOTIFY_EVENT, onNotify);
+      window.removeEventListener(NOTIFY_VERSION_EVENT, onVersion);
+    };
   }, [me, load]);
 
   // Duelos terminando com a tela aberta (specs/login-duelo/17-amigos-atualiza-sozinho.md): uma "versão" leve dos duelos
@@ -176,6 +185,8 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
       if (document.visibilityState !== "visible" || Date.now() - last < 2000) return; // visível + foco juntos: uma vez só
       last = Date.now();
       void checkVersion();
+      // rede de segurança (spec 10, A4): relê as listas sempre, no lugar e sem Loading (ex.: aceitou no celular, voltou ao PC)
+      void load();
     };
     const sent = () => void checkVersion();
     document.addEventListener("visibilitychange", again);
@@ -186,7 +197,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
       window.removeEventListener("focus", again);
       window.removeEventListener(DUEL_SENT_EVENT, sent);
     };
-  }, [me?.handle, checkVersion]);
+  }, [me?.handle, checkVersion, load]);
   useEffect(() => {
     if (!openDuel) return;
     const t = setInterval(() => document.visibilityState === "visible" && void checkVersion(), VERSION_POLL_MS);
@@ -254,7 +265,12 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
   ): Promise<boolean> {
     setError("");
     if (who) setActing(who);
-    const r = await api(path, method, body);
+    const r = await api<{ friendsPage?: number }>(path, method, body);
+    // aceitou: a lista vai para a página do novo amigo (por @), para ele aparecer na hora (spec 10, A1)
+    if (r.ok && typeof r.data?.friendsPage === "number") {
+      pagesRef.current.fp = r.data.friendsPage;
+      setFriendsPage(r.data.friendsPage);
+    }
     if (!r.ok)
       setError(
         r.status === 0 ? ADD_ERROR.offline : "Não deu certo. Tente de novo.",
@@ -281,10 +297,10 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
   return (
     <main className="mt-4 animate-enter pb-16 sm:mt-6">
       {/* sem "‹ Início" e sem o número de amigos no título (10-amigos.md, ajuste de 27/11) */}
-      <h1 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-ink md:text-5xl">
+      <h1 className={PAGE_TITLE_TEXT}>
         Amigos
       </h1>
-      <p className="mt-1 text-base text-muted">
+      <p className={PAGE_LEAD}>
         Seus amigos e um atalho para desafiar no desafio de hoje.
       </p>
       {error && <Alert>{error}</Alert>}
@@ -360,7 +376,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
             <section aria-labelledby="friends-title">
               <h2
                 id="friends-title"
-                className="mb-2 px-1 font-display text-lg font-extrabold text-ink"
+                className={`mb-2 px-1 ${PAGE_SECTION}`}
               >
                 Seus amigos{" "}
                 <span className="text-grape">· {lists.friendsTotal}</span>

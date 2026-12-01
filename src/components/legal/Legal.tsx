@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CONTACT_EMAIL } from "@/lib/site";
 import Logo from "../Logo";
+import { PAGE_TITLE } from "@/components/pageHeader";
 
 // Legal pages (/privacy and /terms): their own header (logo back to the game on the left, links between the two pages
 // on the right) and the text pieces. The header and footer divider lines run edge to edge (no side margin). Theme tokens only.
@@ -59,7 +60,7 @@ export function LegalPage({ current, title, updated, children }: { current: Page
       <LegalHeader current={current} />
       <div className={INNER}>
         <main className="mx-auto mt-8 max-w-2xl animate-enter pb-12">
-          <h1 className="font-display text-[32px] leading-[1.08] font-extrabold tracking-tight text-ink">{title}</h1>
+          <h1 className={PAGE_TITLE}>{title}</h1>
           {children}
         </main>
       </div>

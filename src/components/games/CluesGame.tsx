@@ -26,7 +26,7 @@ import {
 } from "@/lib/game";
 import { ANIMES, type Anime } from "@/data/animes";
 import { recordMove } from "@/lib/moves";
-import { BADGE } from "@/components/badge";
+import { PAGE_BADGE, PAGE_TITLE } from "@/components/pageHeader";
 
 const TOTAL_CLUES = 5;
 
@@ -68,10 +68,10 @@ export default function CluesGame() {
   );
   const intro = (
     <>
-      <span className={`block w-fit ${BADGE} bg-lime text-ink`}>
+      <span className={`${PAGE_BADGE} bg-lime text-ink`}>
         Modo Pistas · desafio #{day || "…"}
       </span>
-      <h1 className="mt-5 font-display text-4xl font-extrabold text-balance tracking-tight text-ink md:text-5xl">
+      <h1 className={PAGE_TITLE}>
         Descubra com o mínimo de pistas.
       </h1>
     </>

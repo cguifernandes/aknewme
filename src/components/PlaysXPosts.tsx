@@ -2,12 +2,13 @@ import { PANEL } from "@/lib/plays";
 import { X_URL } from "@/lib/site";
 import type { XPost } from "@/lib/xposts";
 import { slotTime } from "./PlaysBotStatus";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 /** O que o bot (api/xbot) publica hoje: o texto do Claude (ou o padrão, antes dele escrever) e o link quando sair. */
 export default function PlaysXPosts({ posts }: { posts: (XPost & { posted?: string })[] }) {
   return (
     <section className={`${PANEL} mt-4`}>
-      <h2 className="font-display text-xl font-extrabold">Posts do bot hoje</h2>
+      <h2 className={PAGE_SECTION}>Posts do bot hoje</h2>
       <p className="mt-0.5 text-xs text-muted">
         manhã adivinha (e responde o de ontem com a resposta), tarde rende discussão, noite leva o link do site na resposta
       </p>

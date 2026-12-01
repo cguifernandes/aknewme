@@ -4,6 +4,7 @@ import type { GameMode } from "./game";
 import { ROOMS_ENABLED } from "./features";
 import { closeInvitesBetween } from "./duelChallenges";
 import { dropNotifications, notifyQuietly } from "./notifications";
+import { bumpNotifications } from "./notifyVersion";
 
 // Amizades (specs/login-duelo, R6 a R8). Pedido = uma linha (quem pediu → quem recebeu, pending).
 // Aceito = as duas direções com accepted. Remover apaga as duas direções na hora.
@@ -144,6 +145,7 @@ export async function requestFriend(me: string, handle: string): Promise<Request
   if (n >= MAX_PENDING) return "too_many_pending";
   await rows("INSERT INTO friendships (user_id, friend_id, status) VALUES ($1, $2, 'pending') ON CONFLICT DO NOTHING", [me, target.id]);
   await notifyQuietly(target.id, "friend_request", me); // "Bia quer ser sua amiga."
+  await bumpNotifications([me, target.id]); // /friends dos dois relê as listas (spec 10, 30/11)
   return "sent";
 }
 
@@ -160,6 +162,7 @@ export async function acceptFriend(me: string, from: string): Promise<boolean> {
   if (done.length > 0) {
     await dropNotifications(me, "friend_request", from); // o pedido já foi respondido
     await notifyQuietly(from, "friend_accepted", me); // "Leo aceitou seu pedido de amizade."
+    await bumpNotifications([me, from]);
   }
   return done.length > 0;
 }
@@ -168,6 +171,7 @@ export async function acceptFriend(me: string, from: string): Promise<boolean> {
 export async function declineFriend(me: string, from: string): Promise<boolean> {
   const gone = await rows("DELETE FROM friendships WHERE user_id = $1 AND friend_id = $2 AND status = 'pending' RETURNING user_id", [from, me]);
   await dropNotifications(me, "friend_request", from);
+  if (gone.length) await bumpNotifications([me, from]);
   return gone.length > 0;
 }
 
@@ -177,4 +181,18 @@ export async function removeFriend(me: string, other: string) {
   await dropNotifications(other, "friend_request", me);
   await dropNotifications(me, "friend_request", other);
   await closeInvitesBetween(me, other); // os convites de duelo abertos entre os dois acabam (spec 18)
+  await bumpNotifications([me, other]); // remover ou cancelar não cria aviso: a versão avisa /friends dos dois (spec 10)
+}
+
+/**
+ * Em qual página de "Seus amigos" (10 por página, por @) `other` está para `me`: depois de aceitar, a tela vai para
+ * ela e o novo amigo aparece na hora, mesmo com mais de 10 amigos (spec 10, A1).
+ */
+export async function friendPageOf(me: string, other: string): Promise<number> {
+  const [r] = await rows<{ n: number }>(
+    `SELECT count(*)::int AS n FROM friendships f JOIN users u ON u.id = f.friend_id, users o
+     WHERE o.id = $2 AND f.user_id = $1 AND f.status = 'accepted' AND (u.handle, u.id) < (o.handle, o.id)`,
+    [me, other],
+  );
+  return Math.floor((r?.n ?? 0) / PAGE_SIZE) + 1;
 }

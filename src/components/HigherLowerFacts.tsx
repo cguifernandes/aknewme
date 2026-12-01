@@ -19,7 +19,7 @@ export function Banner({ anime, cat, bg, tag }: { anime: Anime; cat: Category; b
   const facts = cardFacts(anime, cat);
   const groups = [pick(facts, ["year", "studio"]), pick(facts, ["genre"]), pick(facts, ["episodes"])];
   return (
-    <div className={`relative h-28 shrink-0 overflow-hidden rounded-2xl max-sm:h-[120px] max-sm:short:h-16 md:h-44 md:rounded-[20px] ${bg}`}>
+    <div className={`relative h-28 shrink-0 overflow-hidden rounded-2xl max-sm:h-[136px] md:h-44 md:rounded-[20px] ${bg}`}>
       <AnimeImage anime={anime} sizes="(min-width: 768px) 828px, 384px" />
       <ul className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1 md:inset-x-2.5 md:bottom-2.5 md:gap-1.5" aria-label="Ficha">
         {groups.map(

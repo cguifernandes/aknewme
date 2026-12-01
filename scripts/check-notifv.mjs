@@ -67,6 +67,7 @@ if (!process.env.DATABASE_URL) {
 const { rows } = await import("../src/lib/db.ts");
 const { dailyNumber } = await import("../src/lib/game.ts");
 const { notify, dropNotifications } = await import("../src/lib/notifications.ts");
+const { requestFriend, acceptFriend, declineFriend, removeFriend, friendPageOf } = await import("../src/lib/friends.ts");
 const { sendDuelChallenge, cancelDuelChallenge, acceptDuelChallenge, notifyAnswered, closeInvitesBetween } = await import("../src/lib/duelChallenges.ts");
 
 const tag = randomBytes(3).toString("hex");
@@ -115,6 +116,29 @@ try {
     await challenger(a, "pistas", id10("p"));
     await sendDuelChallenge(a, b, "pistas", day, id10("p"));
     await bumps(b, () => closeInvitesBetween(a, b));
+  });
+  await ok("amizade (spec 10): enviar, aceitar, recusar, cancelar e remover aumentam a versão dos DOIS", async () => {
+    const [p, q] = [await user(`nv_${tag}_p`), await user(`nv_${tag}_q`)];
+    const both = async (fn) => {
+      const [vp, vq] = [v(p), v(q)];
+      await fn();
+      assert.ok(v(p) > vp && v(q) > vq, "a versão dos dois tem de subir");
+    };
+    await both(async () => assert.equal(await requestFriend(p, `nv_${tag}_q`), "sent")); // enviar
+    await both(async () => assert.equal(await declineFriend(q, p), true)); // recusar
+    await requestFriend(p, `nv_${tag}_q`);
+    await both(() => removeFriend(p, q)); // cancelar o pedido
+    await requestFriend(p, `nv_${tag}_q`);
+    await both(async () => assert.equal(await acceptFriend(q, p), true)); // aceitar
+    await both(() => removeFriend(q, p)); // remover amigo (sem aviso criado nem apagado)
+  });
+  await ok("aceitar leva à página de \"Seus amigos\" onde o novo amigo está (10 por página, por @)", async () => {
+    const hub = await user(`nv_${tag}_hub`);
+    const made = [];
+    for (let i = 0; i < 11; i++) made.push(await user(`nv_${tag}_f${String(i).padStart(2, "0")}`));
+    for (const id of made) await rows("INSERT INTO friendships (user_id, friend_id, status) VALUES ($1, $2, 'accepted'), ($2, $1, 'accepted')", [hub, id]);
+    assert.equal(await friendPageOf(hub, made[0]), 1);
+    assert.equal(await friendPageOf(hub, made[10]), 2); // o 11º (por @) fica na página 2
   });
 } finally {
   if (ids.length) await rows("DELETE FROM users WHERE id = ANY($1::uuid[])", [ids]);

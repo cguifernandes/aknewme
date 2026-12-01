@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PAGE_LEAD_TEXT, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 // Peças das telas de conta no estilo C (specs/login-duelo/estilos/c-minimo.html): fundo paper, texto ink,
 // acento lime, botões de 50 px (mais que os 44 px mínimos) com foco visível. Só tokens do tema.
@@ -26,7 +27,7 @@ export function Stage({ children, wide = false }: { children: ReactNode; wide?: 
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-3.5 inline-flex items-center gap-2 text-[13px] font-bold text-grape">
+    <p className="mb-3.5 inline-flex items-center gap-2 text-sm font-bold text-grape">
       <span className="size-2 animate-ping-lime rounded-full bg-lime" aria-hidden="true" /> {children}
     </p>
   );
@@ -34,13 +35,13 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <h1 className="mb-3.5 font-display text-[32px] leading-[1.08] font-extrabold tracking-tight text-ink">
+    <h1 className={`mb-3.5 ${PAGE_TITLE_TEXT}`}>
       <span className="block animate-reveal">{children}</span>
     </h1>
   );
 }
 
-export const Sub = ({ children }: { children: ReactNode }) => <p className="mb-6 text-base leading-snug text-muted">{children}</p>;
+export const Sub = ({ children }: { children: ReactNode }) => <p className={`mb-6 ${PAGE_LEAD_TEXT}`}>{children}</p>;
 
 /** Mensagem de erro: anunciada ao leitor de tela e com texto (nunca só cor: U3). */
 export const Alert = ({ children }: { children: ReactNode }) => (

@@ -304,16 +304,19 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={follow}
-                className={`${PURPLE} mt-auto w-full px-3 py-2.5 text-sm`}
+                className={`${PURPLE} mt-auto min-h-11 w-full px-3 py-2.5 text-sm whitespace-nowrap sm:min-h-0`}
               >
-                Seguir @{X_HANDLE}
+                {/* no celular a coluna é estreita: texto curto numa linha só (o @ já está no texto de cima) */}
+                <span className="sm:hidden">Seguir no X</span>
+                <span className="max-sm:hidden">Seguir @{X_HANDLE}</span>
               </a>
             </div>
             <div className={`${CARD} flex flex-col`}>
               <p className={CARD_TITLE}>Apoie o aknewme</p>
               <p className="mt-1 mb-2 text-xs text-muted">Qualquer valor ajuda a pagar o servidor e a trazer mais animes.</p>
-              <Link href="/support" onClick={() => trackClick("support:end")} className={`${PURPLE} mt-auto w-full px-3 py-2.5 text-sm`}>
-                Apoiar o projeto
+              <Link href="/support" onClick={() => trackClick("support:end")} className={`${PURPLE} mt-auto min-h-11 w-full px-3 py-2.5 text-sm whitespace-nowrap sm:min-h-0`}>
+                <span className="sm:hidden">Apoiar</span>
+                <span className="max-sm:hidden">Apoiar o projeto</span>
               </Link>
             </div>
           </div>
@@ -364,10 +367,10 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
           {
             label: "E agora?",
             content: (
-              <div className="flex flex-1 flex-col gap-3">
-                <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-1 flex-col gap-3 max-sm:gap-2">
+                <div className="grid gap-3 max-sm:gap-2 sm:grid-cols-2">
                   <NextDuel mode={mode} />
-                  <div className="flex flex-col rounded-2xl border-2 border-track p-4">
+                  <div className="flex flex-col rounded-2xl border-2 border-track p-4 max-sm:p-3">
                     <p className="text-[11px] font-bold tracking-wider text-grape uppercase">Compartilhar</p>
                     <p className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-track px-3 py-2 text-sm font-bold text-ink">
                       <span className="truncate">
@@ -433,7 +436,9 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
         tabIndex={-1}
         onClose={() => setOpen(false)}
         onClick={closeOnBackdrop}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(54rem,calc(100%-2rem))] overflow-y-auto rounded-3xl bg-white text-ink shadow-pop-lg outline-none backdrop:bg-ink/60"
+        // a janela é quem rola: o puxão do iOS fica nela (overscroll-contain) e, empilhada (abaixo de md), o que aparece no
+        // puxão tem a cor da ponta: roxo em cima (a seção do resultado), branco embaixo (specs/visual/10, R5)
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(54rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-3xl bg-white text-ink shadow-pop-lg outline-none backdrop:bg-ink/60 max-md:bg-[linear-gradient(to_bottom,var(--color-grape)_50%,var(--color-paper)_50%)]"
       >
         {/* o amigo terminou com a janela aberta: "Você venceu!" por cima, que some sozinho; o placar dele fica no cartão da aba de desafiar */}
         {sent.fresh && (
@@ -469,7 +474,7 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
             next={dailyNumber() + 1}
           />
 
-          <div className="flex min-w-0 flex-col p-5 text-left sm:p-6 md:pt-14">
+          <div className="flex min-w-0 flex-col bg-paper p-5 text-left max-sm:p-4 sm:p-6 md:pt-14">
             <Carousel slides={invited ? invitedSlides : slides} onChange={setTab} hold={!invited && live ? pitchTab : undefined} />
           </div>
         </div>

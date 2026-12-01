@@ -193,3 +193,50 @@ Testado pelo bot de QA: build de produção (cópia na 3100), branch `teste-logi
 - **1280:** igual ao de antes: padding de 20 px, título de 20 px, form com margem de 12 px, "Seu usuário" em 14 px, chip com 14 px e padding de 8 px.
 
 Aprovado pelo QA em 30/11/2026.
+
+## Lista de amigos sempre atualizada (dono, 30/11)
+- Bug: aceitar um pedido de amizade não atualiza "Seus amigos" na tela de quem aceitou. Enviar um pedido atualiza.
+- Regra: toda mudança de amizade atualiza /friends, sem recarregar a página, **nos dois lados**, para quem estiver com a tela aberta:
+  - enviar, cancelar, aceitar e recusar pedido;
+  - remover amigo.
+- Quem fez a ação: a lista muda na hora.
+- O outro lado: muda em até ~4 s (consulta de versão da spec 21). Toda mudança de amizade aumenta a versão dos **dois** usuários, mesmo quando nenhuma notificação é criada ou apagada (ex.: remover amigo). /friends relê as listas quando a versão muda, e não só quando muda a lista de notificações.
+- Critérios:
+  - A1. Aceitar um pedido põe a pessoa em "Seus amigos" na hora, e o pedido sai.
+  - A2. Com as duas contas em /friends:
+    - quem mandou o pedido vê o novo amigo em até ~4 s depois do aceite;
+    - quem foi removido deixa de ver o amigo em até ~4 s;
+    - pedido cancelado ou recusado some do outro lado em até ~4 s.
+  - A3. Sem piscar: mesma página, sem Loading (regra da spec 17).
+- **Evidências da "Lista de amigos sempre atualizada" (30/11):**
+  - **Bug do aceite (A1):** o caminho estava certo. O `act` do `FriendsPanel` recarrega as listas depois do PATCH, e o pedido aceito vem do `IncomingRequests` passando pelo `act`. O que faltava: "Seus amigos" vem por @, 10 por página, e o `load` relê a **página atual**. Quando o novo amigo cai em outra página (mais de 10 amigos, ou @ mais adiante no alfabeto), ele não aparece. Enviar parece funcionar porque "Pedidos enviados" é por data, com o mais novo no topo. Correção: o aceite (`PATCH /api/friends/:id`) responde 200 `{ friendsPage }`, a página onde o novo amigo ficou (`friendPageOf` em `src/lib/friends.ts`), e a tela vai para ela antes de reler. Não reproduzi no navegador: se o QA vir a falha com menos de 10 amigos, a causa é outra.
+  - **Os dois lados (A2):** `requestFriend`, `acceptFriend`, `declineFriend` e `removeFriend` (este também cancela o pedido) aumentam a versão (`bumpNotifications`, spec 21) dos dois. O `notify.ts` dispara `NOTIFY_VERSION_EVENT` quando a versão muda, e o `/friends` relê as listas no lugar (A3: o mesmo `load`, na mesma página, sem Loading). Sem Redis, segue o que já existia: relê quando muda a lista de notificações.
+  - **Teste (`check-notifv`, 9 casos):** enviar, recusar, cancelar, aceitar e remover sobem a versão dos dois. `friendPageOf` dá página 1 para o 1º amigo e 2 para o 11º.
+  - `npx tsc --noEmit` sem erros; `npm test` passa.
+- **A4. Mesma conta em dois aparelhos (30/11):** a ação feita num aparelho (aceitar, recusar, remover, enviar ou cancelar) atualiza o /friends do outro em até ~4 s.
+  - A versão sobe para quem fez a ação **e** para o outro usuário: `bumpNotifications([me, outro])` em `requestFriend`, `acceptFriend`, `declineFriend` e `removeFriend`. O `check-notifv` confere os dois lados.
+  - Rede de segurança: ao voltar para a aba ou ganhar foco, o /friends relê as listas sempre (`load()`, no lugar e sem Loading), além de conferir a versão dos duelos, com a mesma trava de 2 s para visível + foco.
+  - O caso do dono (aceitou no celular e o PC seguiu mostrando o pedido por 6 min) era a staging sem esta correção.
+  - `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.
+
+### QA da lista sempre atualizada (30/11)
+
+Testado pelo bot de QA, sem prints: build de produção (cópia na 3100) com a versão final do Dev, Redis local, branch `teste-login` e contas `qa_*` apagadas. Duas contas em /friends ao mesmo tempo (1280 e 375). `ui-10c` e `ui-10d`.
+
+- **A1, com menos de 10 amigos:** aceitar põe a pessoa em "Seus amigos" e tira o pedido em 210–222 ms.
+- **A1, com 11 amigos:** o novo amigo, que cai na página 2 (o @ ordena depois dos outros), aparece em 210–226 ms. A tela vai sozinha para a página 2.
+- **A2, o outro lado** (mostrado em até 4 s):
+  - aceite: 1,4–1,5 s;
+  - remover: 2,3 s;
+  - cancelar: 3,0 s;
+  - recusar: 3,0 s;
+  - pedido novo: 1,1–1,3 s.
+- **A3:** sem Loading e sem lista vazia (amostra a cada 50 ms), mesma URL e mesma rolagem, nos dois lados e em todas as ações.
+  - Observação: numa das 5 rodadas do caso da página 2, apareceu um texto "Carregando" logo depois do aceite. Não se repetiu em 4 rodadas com amostra a cada 30 ms. Pode ter sido o aviso de leitor de tela ou algo de um instante.
+- **A4, a mesma conta em 2 navegadores (1280 e 375):**
+  - O pedido aparece nos dois.
+  - Aceitar num deles faz o outro tirar o pedido e mostrar o amigo em 1,5–2,7 s, sem Loading.
+  - Com a aba escondida, nada muda por 5 s. Ao voltar para a aba, a lista é relida em 216 ms.
+- **Nota do teste:** o pedido seguido do mesmo IP dá 429 (limite de pedidos de amizade). No teste, usei IPs diferentes. Não é falha.
+
+Aprovado pelo QA em 30/11/2026.

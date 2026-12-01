@@ -33,7 +33,7 @@ import { LEVEL_TAG } from "@/lib/difficulty";
 import { recordMove } from "@/lib/moves";
 import { RESCUE_SCORE } from "@/lib/stats";
 import type { Anime, Opening } from "@/data/animes";
-import { BADGE } from "@/components/badge";
+import { PAGE_BADGE, PAGE_TITLE } from "@/components/pageHeader";
 
 /** Segundos liberados em cada tentativa. */
 const STAGES = OPENING_STAGES;
@@ -124,16 +124,16 @@ export default function OpeningGame() {
   const intro = (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`${BADGE} bg-lime text-ink`}>
+        <span className={`${PAGE_BADGE} bg-lime text-ink`}>
           Modo Opening · desafio #{day || "…"}
         </span>
         {level && (
-          <span className={`${BADGE} text-ink ${LEVEL_TAG[level].className}`}>
+          <span className={`${PAGE_BADGE} text-ink ${LEVEL_TAG[level].className}`}>
             {LEVEL_TAG[level].label}
           </span>
         )}
       </div>
-      <h1 className="mt-5 font-display text-4xl font-extrabold text-balance tracking-tight text-ink md:text-5xl">
+      <h1 className={PAGE_TITLE}>
         De qual anime é essa abertura?
       </h1>
     </>

@@ -27,7 +27,7 @@ import {
   type DailyResult,
 } from "@/lib/game";
 import { ANIMES, type Anime } from "@/data/animes";
-import { BADGE } from "@/components/badge";
+import { PAGE_BADGE, PAGE_TITLE } from "@/components/pageHeader";
 
 const TOTAL_ROUNDS = 5;
 const MAX_LIVES = 3;
@@ -105,11 +105,11 @@ export default function EmojiGame() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`${BADGE} bg-lime text-ink`}>
+          <span className={`${PAGE_BADGE} bg-lime text-ink`}>
             <span className="max-sm:hidden">Modo </span>Emoji · rodada {roundIdx + 1}/{TOTAL_ROUNDS}
           </span>
           {level && (
-            <span className={`${BADGE} text-ink ${LEVEL_TAG[level].className}`}>
+            <span className={`${PAGE_BADGE} text-ink ${LEVEL_TAG[level].className}`}>
               {LEVEL_TAG[level].label}
             </span>
           )}
@@ -126,7 +126,7 @@ export default function EmojiGame() {
         </div>
       </div>
 
-      <h1 className="mt-5 font-display text-4xl font-extrabold text-balance tracking-tight text-ink md:text-5xl">
+      <h1 className={PAGE_TITLE}>
         Que anime é esse?
       </h1>
     </>

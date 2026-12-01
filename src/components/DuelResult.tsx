@@ -83,7 +83,7 @@ export default function DuelResult({
 
   return (
     <div key={active ? "on" : "off"} className="flex flex-col">
-      <h2 id="end-title" className={`${MODAL_TITLE} ${anim("animate-enter")}`}>
+      <h2 id="end-title" className={`${MODAL_TITLE} max-sm:text-xl ${anim("animate-enter")}`}>
         {TITLE[result](rival.nick)}
       </h2>
       <p
@@ -93,7 +93,7 @@ export default function DuelResult({
         {duelLine(mode, mine, rival, result, animes)}
       </p>
 
-      <div className="relative mt-4 grid grid-cols-2 gap-3">
+      <div className="relative mt-4 grid grid-cols-2 gap-3 max-sm:gap-2">
         {/* VS no meio dos dois cartões: surge por último e fica soltando ondas */}
         <span
           aria-hidden="true"
@@ -112,7 +112,7 @@ export default function DuelResult({
             <div
               key={p.label}
               style={delay(220 + side * 120)}
-              className={`relative flex min-w-0 flex-col items-center overflow-hidden rounded-3xl px-3 py-3 text-center shadow-pop ${anim("animate-enter")} ${
+              className={`relative flex min-w-0 flex-col items-center overflow-hidden rounded-3xl px-3 py-3 text-center shadow-pop max-sm:py-2.5 ${anim("animate-enter")} ${
                 p.winner ? "bg-lime text-ink" : "bg-grape text-white"
               }`}
             >
@@ -126,7 +126,7 @@ export default function DuelResult({
               )}
               <span
                 aria-hidden="true"
-                className={`mt-6 flex size-11 items-center justify-center rounded-full font-display text-sm font-extrabold ring-4 ${
+                className={`mt-6 flex size-11 items-center justify-center rounded-full max-sm:mt-5 font-display text-sm font-extrabold ring-4 ${
                   p.winner
                     ? "bg-ink text-lime ring-ink/15"
                     : "bg-white text-grape ring-white/25"
@@ -139,7 +139,7 @@ export default function DuelResult({
               >
                 {p.who}
               </p>
-              <p className="mt-1 font-display text-4xl leading-none font-extrabold tracking-tight">
+              <p className="mt-1 font-display text-4xl leading-none font-extrabold tracking-tight max-sm:text-3xl">
                 {s.big}
               </p>
               <p
@@ -176,6 +176,7 @@ export default function DuelResult({
         them={short(mode, rival.tiles, rival.won)}
         outcome={result}
         rounds={{ mine, rival, animes }}
+        defaultOpen={active} // celular: o rodada a rodada já aberto (specs/visual/10, U2)
         className="mt-4" // sem animação de entrada (pedido do dono, 29/11)
       />
 
@@ -322,6 +323,7 @@ export function DuelAccordion({
   rounds,
   as: Tag = "li",
   name,
+  defaultOpen = false,
   className = "",
   style,
 }: {
@@ -336,10 +338,16 @@ export function DuelAccordion({
   as?: "li" | "div";
   /** grupo de acordeões (abrir um fecha os outros), como na lista da janela Duelos */
   name?: string;
+  /** abre sozinho no celular (até 639 px), cada vez que vira true: a aba do duelo do fim de jogo (specs/visual/10, U2) */
+  defaultOpen?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }) {
   const [open, setOpen] = useState(false);
+  // no cliente (sem diferença entre servidor e cliente): só no celular; fechar fica fechado até a aba aparecer de novo
+  useEffect(() => {
+    if (defaultOpen && rounds && matchMedia("(max-width: 639px)").matches) setOpen(true);
+  }, [defaultOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const row = (
     <>
       <span className="min-w-0 flex-1">
@@ -349,7 +357,7 @@ export function DuelAccordion({
         <span className="block text-xs text-muted">{sub}</span>
       </span>
       {/* largura fixa: o placar e o selo ficam alinhados de uma linha para a outra */}
-      <span className="w-14 shrink-0 text-center font-display text-lg font-extrabold">
+      <span className="w-14 shrink-0 text-center font-display text-lg font-extrabold max-sm:text-base">
         {me && them && (
           <>
             {me} <span className="text-sm text-muted">x</span> {them}
@@ -368,8 +376,8 @@ export function DuelAccordion({
     );
   return (
     <Tag className={`rounded-2xl bg-track px-4 ${className}`} style={style}>
-      <details name={name} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded-xl py-3 [&::-webkit-details-marker]:hidden ${FOCUS}`}>
+      <details name={name} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded-xl py-3 max-sm:py-2.5 [&::-webkit-details-marker]:hidden ${FOCUS}`}>
           {row}
           <Icon icon={faChevronDown} aria-hidden="true" className={`w-3 shrink-0 text-xs text-muted ${open ? "rotate-180" : ""}`} />
         </summary>

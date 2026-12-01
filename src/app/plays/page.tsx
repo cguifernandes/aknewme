@@ -16,6 +16,7 @@ import { botKey, LOG_KEY, LOG_MAX, type BotLog } from "@/lib/xbot";
 import { dailyPosts } from "@/lib/xposts";
 import { EPOCH_UTC, dailyNumber, type GameMode } from "@/lib/game";
 import { MODES, PANEL, date, num, pct, total, visits, type Counts } from "@/lib/plays";
+import { PAGE_BADGE, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 const DAYS = 30;
 
@@ -62,7 +63,7 @@ function DeviceCard({ c, when }: { c: Counts; when: string }) {
   const all = visits(c);
   return (
     <section className={PANEL}>
-      <h2 className="font-display text-xl font-extrabold">Aparelho · {when}</h2>
+      <h2 className={PAGE_SECTION}>Aparelho · {when}</h2>
       <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-track" aria-hidden="true">
         {DEVICES.map((d) => (
           <span key={d.id} className={d.dot} style={{ width: `${all ? (100 * num(c, `visit:${d.id}`)) / all : 0}%` }} />
@@ -144,8 +145,8 @@ export default async function PlaysPage({ searchParams }: { searchParams: Promis
     <main className="mx-auto max-w-7xl px-6 py-10 text-ink md:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="font-display text-4xl font-extrabold tracking-tight">Painel de jogadores</h1>
-          <span className="rounded-full bg-lime px-4 py-1.5 text-sm font-bold">
+          <h1 className={PAGE_TITLE_TEXT}>Painel de jogadores</h1>
+          <span className={`${PAGE_BADGE} bg-lime text-ink`}>
             Hoje · #{today} · {date(today)}
           </span>
         </div>
@@ -179,7 +180,7 @@ export default async function PlaysPage({ searchParams }: { searchParams: Promis
 
       <PlaysPixel pixel={pixel} now={now} />
 
-      <h2 className="mt-8 font-display text-2xl font-extrabold">
+      <h2 className={`mt-8 ${PAGE_SECTION}`}>
         {title} por modo
         {n === 1 && (
           <>
@@ -204,7 +205,7 @@ export default async function PlaysPage({ searchParams }: { searchParams: Promis
       <PlaysBotLog logs={logs} />
 
       <section className={`${PANEL} mt-4`}>
-        <h2 className="font-display text-xl font-extrabold">Dificuldade por anime · {when}</h2>
+        <h2 className={PAGE_SECTION}>Dificuldade por anime · {when}</h2>
         <p className="mt-0.5 text-xs text-muted">
           o anime de cada desafio, com a taxa de acerto e os votos de “Como foi o desafio de hoje?”; os mais votados como difíceis vêm primeiro
         </p>

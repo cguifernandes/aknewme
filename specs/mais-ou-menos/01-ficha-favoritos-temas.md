@@ -277,3 +277,24 @@ Build de produção novo, com a pílula em `max-sm:mt-3` e a imagem em `max-sm:h
 - **1280:** igual ao de antes: 36/12/72 px, espaços de 8 px e sem a barra.
 
 Aprovado pelo QA em 30/11/2026.
+- **Celular com rolagem liberada (30/11, validado pelo dono na staging):**
+  - Saíram os apertos de tela baixa (`max-sm:short:` no h1, na grade, no HUD, no `pb` da carta e na imagem `h-16`).
+  - Espaços: entre o título e o HUD, `max-sm:gap-y-5` (20 px); entre o HUD e as cartas, `max-sm:mt-6` (24 px); corpo da carta com `max-sm:pb-5`; imagem da carta com `max-sm:h-[136px]`, também em tela baixa.
+  - Créditos: o espaço em cima voltou ao padrão (`max-sm:mt-6`). A linha vazia de "Últimas jogadas" (24 px + 12 de espaço) some no celular quando ainda não há jogadas (`max-sm:empty:hidden`).
+  - O `pb` da página (80 px + área segura) ficou, para nada ficar atrás da barra. Título e selos sem mudança, à espera do padrão de títulos (specs/visual/09).
+  - `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.
+
+#### QA do celular com rolagem (30/11)
+
+Sem prints. Medido em 390×844 e 375×667.
+
+- **Espaços:**
+  - do título ao HUD, 20 px;
+  - do HUD às cartas, 24 px;
+  - padding de baixo do corpo da carta, 20 px.
+- **Imagem:** 136 px, também a 375×667.
+- **Sem jogadas:** a linha "Últimas jogadas" some.
+- **Título e selos:** título "Compare os dois animes" com 28 px, em 1 linha; selos com 14 px.
+- **No fim da rolagem:** o último texto ("MyAnimeList", dos créditos) termina 31 px acima da barra, nas duas telas. Nada fica atrás da barra.
+
+Aprovado pelo QA em 30/11/2026.

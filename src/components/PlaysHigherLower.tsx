@@ -1,5 +1,6 @@
 import { THEMES } from "@/lib/higherLower";
 import { num, PANEL, pct, type Counts, type DayRow } from "@/lib/plays";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 const decimal = (n: number) => n.toFixed(1).replace(".", ",");
 
@@ -28,7 +29,7 @@ export default function PlaysHigherLower({ now, rows, when }: { now: Counts; row
   const untagged = start - themes.reduce((n, t) => n + t.start, 0);
   return (
     <section className={`${PANEL} mt-4`}>
-      <h2 className="font-display text-xl font-extrabold">Mais ou Menos · {when}</h2>
+      <h2 className={PAGE_SECTION}>Mais ou Menos · {when}</h2>
       <p className="mt-0.5 text-xs text-muted">Modo infinito, fora do funil dos desafios diários; conta desde o dia em que este card entrou no ar</p>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((t) => (

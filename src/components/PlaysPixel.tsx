@@ -1,6 +1,7 @@
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { PANEL, pct, sum, type Counts } from "@/lib/plays";
 import { Icon } from "./icons";
+import { PAGE_SECTION } from "@/components/pageHeader";
 
 /** O que a API de estatísticas do pixel devolveu: contagem por evento; string = erro da API; null = sem credenciais. */
 export type PixelStats = Record<string, number> | string | null;
@@ -27,7 +28,7 @@ export default function PlaysPixel({ pixel, now }: { pixel: PixelStats; now: Cou
     <section className={`${PANEL} mt-4`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-extrabold">
+          <h2 className={`flex flex-wrap items-center gap-3 ${PAGE_SECTION}`}>
             Pixel do Meta <PixelBadge pixel={pixel} />
           </h2>
           <p className="mt-0.5 text-xs text-muted">
