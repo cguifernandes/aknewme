@@ -398,6 +398,18 @@ dialog[open] {
   animation: var(--animate-pop);
 }
 
+/* Puxão do iOS (specs/visual/10, R5): toda janela segura o próprio puxão, sem passar para a página de trás. */
+dialog {
+  overscroll-behavior: contain;
+}
+/* Janela com o topo roxo no celular (colunas empilhadas, abaixo de md): o que aparece no puxão do topo é roxo, e no do
+   fim, branco (o fundo do <dialog> não rola com o conteúdo). O conteúdo branco precisa do próprio fundo (bg-paper). */
+@media (max-width: 767px) {
+  .pull-grape {
+    background-image: linear-gradient(to bottom, var(--color-grape) 50%, var(--color-paper) 50%);
+  }
+}
+
 /* Tooltip próprio: `className="tip" data-tip="texto"` mostra o texto completo acima ao passar o mouse/focar.
    `data-tip-side="start"` / `"end"` alinha o balão à borda esquerda/direita do elemento, em vez de centralizar
    (para quem fica na ponta de um card e teria o balão cortado). */

@@ -189,6 +189,7 @@ export default function OpeningGame() {
         done();
         setAudioError(true);
       },
+      opening!.start ?? 0, // prévia que abre em silêncio: as etapas contam a partir do som
     );
   }
 

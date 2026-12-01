@@ -40,6 +40,11 @@ export type Opening = {
   audioSrc?: string;
   /** Página da música no Apple Music */
   appleMusic?: string;
+  /**
+   * Onde o desafio começa na prévia, em segundos, quando ela abre em silêncio (medido com o silencedetect do ffmpeg).
+   * As etapas (1 s, 2 s, 4 s…) contam a partir daqui. Sem o campo: do 0.
+   */
+  start?: number;
 };
 
 export type Anime = {

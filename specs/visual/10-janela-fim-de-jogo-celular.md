@@ -159,3 +159,31 @@ Testado pelo bot de QA, sem prints: build de produção (cópia na 3100), 375×6
 Aprovada pelo QA em 30/11/2026, com a ressalva do U-E5.
 
 - Botão de desafiar do fim de jogo ("Desafiar", "Desafiar de novo", "Desafiar um amigo") passou de lime para o roxo primário (GRAPE_PRIMARY, tone="grape" em EndCard.tsx), pedido do dono (30/11).
+- **Puxão do iOS em todas as janelas (01/12, pedido do dono):**
+  - **Padrão comum em `globals.css`:**
+    - `dialog { overscroll-behavior: contain }` vale para todas as janelas: o puxão fica nelas e não passa para a página de trás.
+    - A classe `.pull-grape` (abaixo de 768 px, colunas empilhadas) pinta o fundo do `<dialog>` de roxo na metade de cima e branco na de baixo: o puxão no topo mostra roxo. O conteúdo branco precisa do próprio `bg-paper`.
+  - **Com `pull-grape`:** o fim de jogo (`EndCard`, que trocou a classe solta pela comum) e a janela Duelos (`DuelsDialog`: coluna dos rivais roxa em cima, e a coluna da direita ganhou `bg-paper`).
+  - **Sem `pull-grape`:** Estatísticas (`StatsDialog`), Perfil (`ProfileDialog`), Como jogar (`HowToPlay`), "Duelo de hoje" (`ChallengeDialog`) e Excluir conta (`AccountActions`) começam em **branco** no código: o título fica sobre o fundo branco da janela, e o cartão roxo do Perfil vem depois. O puxão nelas mostra branco, a mesma cor do topo; ganharam só o `overscroll-behavior`. Se o dono vir roxo no topo de alguma delas, é outro caso: o QA ou o dono mostra qual.
+- **Início da abertura (01/12):** "Let Me Hear" (Parasyte) abria com 1,16 s de silêncio na prévia. Medi com o `silencedetect` do ffmpeg: o som começa em 1,16–1,20 s, de −50 a −30 dB. A abertura ganhou `start: 1.15` (campo opcional novo `start` em `Opening`, `src/data/animes/index.ts`), e o `playOpening` (`src/lib/audio.ts`) começa dali (`#t=` + `currentTime`), com as etapas contando a partir desse ponto. Só nessa abertura. O catálogo congelado (v1) usa o mesmo objeto, então vale já no #206. O duelo usa o mesmo `OpeningGame`, e o replay não depende do áudio.
+
+### QA do puxão em todas as janelas (01/12)
+Medido a 375, com toque simulado (`ui-4aj`). Em cada janela, comparei a cor do topo com o que aparece no puxão (o fundo do `<dialog>`).
+
+| Janela | Topo | Puxão |
+|---|---|---|
+| Fim de jogo | roxo | roxo (gradiente) |
+| Duelos | roxo | roxo (gradiente) |
+| Estatísticas | branco | branco |
+| Como jogar | branco | branco |
+| Meu perfil | branco | branco |
+| Duelo de hoje | branco | branco |
+| Excluir conta | branco | branco |
+
+- Nenhuma janela tem o topo roxo com puxão branco. Todas têm `overscroll-behavior: contain`.
+- As que têm conteúdo a mais rolam por dentro: fim de jogo, Duelos, perfil e Duelo de hoje.
+- A página de trás não rola com a janela aberta. Ao fechar, ela volta a rolar por toque.
+- Nota do teste: o clique no Menu leva a página ao topo antes de a janela abrir. É o clique do teste, não as janelas.
+- Só num iPhone de verdade: a cor real do elástico do iOS.
+
+Aprovado pelo QA em 01/12/2026.

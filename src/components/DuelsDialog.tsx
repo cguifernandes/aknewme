@@ -213,7 +213,7 @@ export default function DuelsDialog({
         aria-label={signedIn ? "Duelos" : "Duelos deste aparelho"}
         onClose={() => setOpen(false)}
         onClick={closeOnBackdrop}
-        className="m-auto max-h-[90dvh] w-[min(52rem,calc(100%-2rem))] overflow-y-auto rounded-3xl bg-white text-ink shadow-pop-lg backdrop:bg-ink/60 md:h-[min(34rem,90dvh)] md:overflow-hidden"
+        className="pull-grape m-auto max-h-[90dvh] w-[min(52rem,calc(100%-2rem))] overflow-y-auto rounded-3xl bg-white text-ink shadow-pop-lg backdrop:bg-ink/60 md:h-[min(34rem,90dvh)] md:overflow-hidden"
       >
         {open && (
           <div className="relative grid grid-cols-1 md:h-full md:grid-cols-[17rem_minmax(0,1fr)]">
@@ -306,7 +306,7 @@ export default function DuelsDialog({
             </aside>
 
             {/* barra de rolagem fina; o respiro de baixo fica dentro do conteúdo (o botão não cola na borda ao rolar) */}
-            <div className="flex min-h-0 flex-col px-5 pt-5 sm:px-6 sm:pt-6 md:overflow-y-auto scroll-slim">
+            <div className="flex min-h-0 flex-col bg-paper px-5 pt-5 sm:px-6 sm:pt-6 md:overflow-y-auto scroll-slim">
               <div className="flex flex-1 flex-col pb-5 sm:pb-6">
                 {loading && pick ? (
                   // aberto num rival que ainda está chegando: o título, o placar grande e os duelos, no tamanho deles

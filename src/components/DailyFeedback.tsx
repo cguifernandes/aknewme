@@ -55,7 +55,9 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
         <strong className="font-display text-base font-extrabold text-ink">Como foi o #{saved?.day ?? dailyNumber()}?</strong>
         {voted && <span className="text-xs text-muted">Valeu pelo voto!</span>}
       </p>
-      <div className="grid grid-cols-3 gap-2">
+      {/* celular: 3 linhas iguais (nome e dica numa linha, 44 px); a 375 px um cartão em 3 colunas tem ~85 px e "Difícil
+          demais" não cabe numa linha. Computador (sm+): os 3 cartões lado a lado, como antes */}
+      <div className="grid gap-1.5 sm:grid-cols-3 sm:gap-2">
         {LEVELS.map((l) => {
           const chosen = saved?.level === l.id;
           return (
@@ -65,18 +67,19 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
               disabled={!saved || voted}
               aria-pressed={chosen}
               onClick={() => vote({ level: l.id })}
-              className={`rounded-xl border-2 px-1 py-2 text-center ${FOCUS} ${
+              className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border-2 px-3 py-1.5 text-left sm:block sm:min-h-0 sm:px-1 sm:py-2 sm:text-center ${FOCUS} ${
                 chosen ? `${l.on} animate-pop disabled-full` : voted ? "border-track" : "border-track bg-white sweep-track"
               }`}
             >
-              <span className="block text-sm font-bold text-ink">{l.label}</span>
-              <span className={`block text-[11px] ${chosen ? "text-ink" : "text-muted"}`}>{l.hint}</span>
+              <span className="block text-sm font-bold whitespace-nowrap text-ink">{l.label}</span>
+              <span className={`block text-xs whitespace-nowrap sm:text-[11px] ${chosen ? "text-ink" : "text-muted"}`}>{l.hint}</span>
             </button>
           );
         })}
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-        <span className="text-muted">{many ? "Os animes de hoje:" : "O anime de hoje:"}</span>
+      {/* celular: a frase em cima e os 2 botões lado a lado, com 44 px; computador: tudo numa linha, como antes */}
+      <div className="mt-2.5 grid grid-cols-2 gap-2 text-sm font-bold sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:text-xs">
+        <span className="col-span-2 text-xs text-muted">{many ? "Os animes de hoje:" : "O anime de hoje:"}</span>
         {[
           { like: true, label: "Gostei" },
           { like: false, label: "Não curti" },
@@ -90,7 +93,7 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
               disabled={!saved || answered}
               aria-pressed={chosen}
               onClick={() => vote({ like: o.like })}
-              className={`rounded-full border-2 px-3.5 py-1 ${FOCUS} ${
+              className={`min-h-11 rounded-full border-2 px-3.5 whitespace-nowrap sm:min-h-0 sm:py-1 ${FOCUS} ${
                 chosen ? "animate-pop border-grape bg-grape text-white disabled-full" : answered ? "border-track bg-white text-ink" : "border-track bg-white text-ink sweep-track"
               }`}
             >

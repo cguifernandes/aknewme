@@ -358,7 +358,7 @@ export const ANOS_2010: Anime[] = [
     episodes: "24",
     synopsis: "Uma criatura alienígena erra o alvo e se instala na mão direita de um estudante, forçando os dois a cooperar contra outras que devoram pessoas.",
     openings: [
-      { name: "Let Me Hear", artist: "Fear, and Loathing in Las Vegas", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/b7/b9/20b7b9a6-82a6-0c61-ffd1-40fec9d3e023/mzaf_12393437252740216920.plus.aac.p.m4a", appleMusic: "https://music.apple.com/us/album/let-me-hear/1045879571?i=1045879578" },
+      { name: "Let Me Hear", artist: "Fear, and Loathing in Las Vegas", start: 1.15, audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/b7/b9/20b7b9a6-82a6-0c61-ffd1-40fec9d3e023/mzaf_12393437252740216920.plus.aac.p.m4a", appleMusic: "https://music.apple.com/us/album/let-me-hear/1045879571?i=1045879578" },
     ],
   },
   {

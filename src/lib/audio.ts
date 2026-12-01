@@ -2,8 +2,9 @@ export type Sound = { volume: number; muted: boolean };
 export type Playback = { stop: () => void; setSound: (sound: Sound) => void };
 
 /**
- * Toca os primeiros `seconds` segundos de `src`. O tempo vem do próprio áudio
- * (currentTime): se a rede atrasar, o jogador ainda ouve o trecho inteiro.
+ * Toca `seconds` segundos de `src` a partir de `start` (a prévia de algumas aberturas começa em silêncio: o campo
+ * `start` da abertura, em src/data/animes). O tempo vem do próprio áudio (currentTime): se a rede atrasar, o jogador
+ * ainda ouve o trecho inteiro. `onTick` recebe o tempo contado a partir do início (0 = o 1º segundo do desafio).
  * `setSound` ajusta o volume durante a reprodução. No iOS o volume é só do
  * botão físico do aparelho — lá apenas `muted` funciona.
  */
@@ -14,8 +15,16 @@ export function playOpening(
   onTick: (elapsed: number) => void,
   onEnd: () => void,
   onError: () => void,
+  start = 0,
 ): Playback {
-  const audio = new Audio(src);
+  // #t= já pede ao navegador para começar dali; o currentTime confirma quando os dados do áudio chegam
+  const audio = new Audio(start > 0 ? `${src}#t=${start}` : src);
+  if (start > 0) {
+    audio.currentTime = start;
+    audio.addEventListener("loadedmetadata", () => {
+      if (audio.currentTime < start) audio.currentTime = start;
+    });
+  }
   let raf = 0;
   let stopped = false;
 
@@ -43,8 +52,9 @@ export function playOpening(
 
   const tick = () => {
     if (stopped) return;
-    if (audio.currentTime >= seconds) return end();
-    onTick(audio.currentTime);
+    const t = Math.max(0, audio.currentTime - start);
+    if (t >= seconds) return end();
+    onTick(t);
     raf = requestAnimationFrame(tick);
   };
 

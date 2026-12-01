@@ -156,3 +156,11 @@ Aprovada pelo QA em 30/11/2026, com as observações acima.
 - **/duel, tela "Esse desafio não abriu":** o texto de apoio tem 16 px a 8 px do título a 375 e 18 px a 12 px a 1280 (`PAGE_LEAD`).
 
 As duas observações anteriores estão resolvidas.
+- **Título sobre fundo roxo (01/12):** o título do convite em /duel (`DuelIntro.tsx`, "Não acertou o desafio #206. Consegue bater?") estava em ink sobre o cartão roxo. O `PAGE_TITLE_TEXT` traz `text-ink`, e juntar `text-white` na mesma classe brigaria pela ordem do CSS. Agora há a variante `PAGE_TITLE_LIGHT` (`pageHeader.ts`, mesmo tamanho, branco), usada nesse título. Conferi os outros usos de `PAGE_TITLE*`/`PAGE_LEAD`: "Esse desafio não abriu" (`DuelIntro`) e o `ErrorScreen` ficam sobre o fundo claro da página, então o ink está certo. Nenhum outro uso fica sobre roxo.
+- **"Como foi o #N?" no celular (`DailyFeedback.tsx`, 01/12):** a 375 px cada cartão das 3 colunas tem ~85 px úteis, e "Difícil demais" em negrito precisa de ~95–100 px. Por isso, no celular, os 3 níveis viram 3 linhas iguais, com nome e dica numa linha, sem quebra, e 44 px de altura. "Os animes de hoje" fica em cima, e "Gostei" e "Não curti" ficam lado a lado com 44 px. A partir de `sm`, igual a antes.
+
+### QA do título branco no /duel (01/12)
+- **Convite com "Não acertou o desafio #N. Consegue bater?":** o título fica branco (`rgb(255, 255, 255)`) sobre o cartão roxo, com 28 px a 375 e 48 px a 1280.
+- Os outros títulos não foram medidos de novo nesta rodada; a constante deles não mudou.
+
+Aprovado pelo QA em 01/12/2026.

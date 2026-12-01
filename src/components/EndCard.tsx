@@ -436,9 +436,9 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
         tabIndex={-1}
         onClose={() => setOpen(false)}
         onClick={closeOnBackdrop}
-        // a janela é quem rola: o puxão do iOS fica nela (overscroll-contain) e, empilhada (abaixo de md), o que aparece no
+        // a janela é quem rola: o puxão do iOS fica nela (dialog { overscroll-behavior: contain } em globals.css) e, empilhada (pull-grape), o que aparece no
         // puxão tem a cor da ponta: roxo em cima (a seção do resultado), branco embaixo (specs/visual/10, R5)
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(54rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-3xl bg-white text-ink shadow-pop-lg outline-none backdrop:bg-ink/60 max-md:bg-[linear-gradient(to_bottom,var(--color-grape)_50%,var(--color-paper)_50%)]"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(54rem,calc(100%-2rem))] pull-grape overflow-y-auto rounded-3xl bg-white text-ink shadow-pop-lg outline-none backdrop:bg-ink/60"
       >
         {/* o amigo terminou com a janela aberta: "Você venceu!" por cima, que some sozinho; o placar dele fica no cartão da aba de desafiar */}
         {sent.fresh && (

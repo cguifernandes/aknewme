@@ -35,7 +35,7 @@ import Logo from "./Logo";
 import CluesGame from "./games/CluesGame";
 import EmojiGame from "./games/EmojiGame";
 import OpeningGame from "./games/OpeningGame";
-import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
+import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE_LIGHT, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 /** O que é "o mesmo desafio" em cada modo. */
 const SAME: Record<GameMode, string> = {
@@ -216,7 +216,7 @@ export default function DuelIntro() {
               </div>
             </div>
             <h1
-              className={`mt-6 animate-enter ${PAGE_TITLE_TEXT}`}
+              className={`mt-6 animate-enter ${PAGE_TITLE_LIGHT}`} // sobre o cartão roxo: branco
               style={delay(280)}
             >
               {challengeLine(mode, c.tiles, c.won, c.day)} Consegue bater?
