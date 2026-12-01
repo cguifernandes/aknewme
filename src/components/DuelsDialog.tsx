@@ -18,7 +18,7 @@ import type { DuelAnswer } from "@/lib/duelAnswers";
 import { dailyNumber, getDailyResult } from "@/lib/game";
 import { accountRivals } from "@/lib/accountDuels";
 import { registerDuelsWindow } from "@/lib/duelsWindow";
-import { markReadSoon } from "@/lib/notify";
+import { markAnsweredRead } from "@/lib/notify";
 import { useAccount } from "./account/AccountProvider";
 import CloseButton from "./CloseButton";
 import Skeleton from "./Skeleton";
@@ -126,7 +126,7 @@ export default function DuelsDialog({
     () =>
       registerDuelsWindow((rival) => {
         showRef.current(`u:${rival}`);
-        markReadSoon((n) => n.type === "duel_answered" && n.actor.id === rival);
+        void markAnsweredRead(rival); // todos os "respondeu" dele, não só os da lista (spec 11)
       }),
     [],
   );
@@ -145,7 +145,7 @@ export default function DuelsDialog({
       `${location.pathname}${q.size ? `?${q}` : ""}`,
     );
     show(`u:${rival}`);
-    markReadSoon((n) => n.type === "duel_answered" && n.actor.id === rival);
+    void markAnsweredRead(rival);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, quando a conta aparece
   }, [signedIn]);
 

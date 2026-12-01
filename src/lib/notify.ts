@@ -131,6 +131,12 @@ export const inviteMsLeft = (n: NotificationItem) =>
     : null;
 
 function set(next: NotifyState) {
+  // /friends aberto: a regra dele vale aqui, em toda atualização (spec 11)
+  if (friendsOpen) {
+    const r = applyFriendsRead(next);
+    next = r.state;
+    if (r.flipped) postFriendsRead();
+  }
   const gone = next.items.filter(expiredInvite);
   state = gone.length
     ? {
@@ -262,6 +268,66 @@ export function markReadSoon(match: (n: NotificationItem) => boolean) {
     void markReadWhere(match);
   };
   window.addEventListener(NOTIFY_EVENT, once);
+}
+
+/**
+ * O que /friends marca como lido ao chegar com a tela aberta (spec 11): o que leva a /friends (pedido, aceite), o
+ * "respondeu seu duelo" e o duelo fechado. Nunca o convite de duelo: o vivo pede ação e continua na bolinha (N2; o link
+ * dele também é /friends quando não tem a partida de quem desafiou), e o vencido já sai da lista sozinho.
+ */
+export const readOnFriends = (n: NotificationItem) =>
+  n.type !== "duel_challenge" && (notificationAction(n).href === "/friends" || n.type === "duel_answered" || n.type === "duel_closed");
+
+/** Convite de duelo vivo (no prazo e não aceito): o único aviso que continua na bolinha depois de abrir /friends */
+const liveChallenge = (n: NotificationItem) => n.type === "duel_challenge" && !expiredInvite(n);
+
+/**
+ * Com /friends aberto (spec 11): o que bate com readOnFriends entra como lido e a bolinha fica só com os convites
+ * vivos não lidos, mesmo se o servidor ainda manda o total antigo (o GET voltou antes do {read:"friends"} gravar).
+ * Puro: devolve o estado novo e quantos avisos ainda não lidos no servidor foram virados aqui.
+ */
+export function applyFriendsRead(s: NotifyState): { state: NotifyState; flipped: number } {
+  let flipped = 0;
+  const items = s.items.map((n) => {
+    if (n.read || !readOnFriends(n)) return n;
+    flipped++;
+    return { ...n, read: true };
+  });
+  return { state: { unread: items.filter((n) => !n.read && liveChallenge(n)).length, items }, flipped };
+}
+
+/** /friends aberto: a regra vale em cada set (ver applyFriendsRead) */
+let friendsOpen = false;
+/** o {read:"friends"} em andamento, e quando saiu o último (no máximo 1 a cada 3 s) */
+let friendsPost: Promise<unknown> | null = null;
+let friendsPostAt = 0;
+
+/** Uma chamada só ao servidor, nunca 1 POST por id (o limite de 20/min do notifications-read não se gasta) */
+function postFriendsRead(force = false) {
+  if (friendsPost || (!force && Date.now() - friendsPostAt < 3_000)) return;
+  friendsPostAt = Date.now();
+  friendsPost = api("/api/notifications", "POST", { read: "friends" }).finally(() => (friendsPost = null));
+}
+
+/**
+ * Abriu /friends (spec 11): marca como lido tudo o que não pede ação, na tela na hora e no servidor numa chamada só
+ * (que pega também os avisos fora da lista de 20). Enquanto a tela estiver aberta, cada consulta passa pela mesma regra,
+ * e o que chegar e bater nela manda de novo só o {read:"friends"}. Fica só o convite de duelo vivo. Devolve o "fechar".
+ */
+export function keepFriendsRead(): () => void {
+  friendsOpen = true;
+  set(state);
+  postFriendsRead(true);
+  return () => {
+    friendsOpen = false;
+  };
+}
+
+/** Abriu a janela Duelos no rival: os "respondeu seu duelo" dele saem da bolinha (na tela e no servidor) */
+export async function markAnsweredRead(rival: string) {
+  const hit = state.items.filter((n) => !n.read && n.type === "duel_answered" && n.actor.id === rival).length;
+  if (hit) set({ unread: Math.max(0, state.unread - hit), items: state.items.map((n) => (n.type === "duel_answered" && n.actor.id === rival ? { ...n, read: true } : n)) });
+  await api("/api/notifications", "POST", { read: `answered:${rival}` });
 }
 
 /** Marca como lida uma notificação (ou todas) na tela na hora, e no servidor. */

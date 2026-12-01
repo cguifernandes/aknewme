@@ -60,13 +60,46 @@ await ok("a rota de versão não vai ao banco (sem requireUser, userById, rows o
   assert.ok(!lib.includes("./db"));
 });
 
+await ok("QA da bolinha (spec 11): /friends nunca marca convite de duelo ao chegar; o resto que não pede ação, sim", async () => {
+  const { readOnFriends } = await import("../src/lib/notify.ts");
+  const n = (type, extra = {}) => ({ id: "x", type, actor: { id: "a", handle: "a", name: "A", image: null }, room: null, duel: null, createdAt: "", read: false, ...extra });
+  assert.equal(readOnFriends(n("duel_challenge")), false); // sem link (href /friends): continua na bolinha (N2)
+  assert.equal(readOnFriends(n("duel_challenge", { duel: { id: "d", mode: "emoji", day: 1, href: "/duel?x", expiresAt: null } })), false);
+  for (const t of ["friend_request", "friend_accepted", "duel_answered", "duel_closed"]) assert.equal(readOnFriends(n(t)), true, t);
+});
+await ok("QA da bolinha (spec 11): POST /api/notifications só aceita all, friends, um id ou answered:<uuid>", async () => {
+  const { readTarget } = await import("../src/lib/notifications.ts");
+  const uuid = "11111111-2222-4333-8444-555555555555";
+  assert.deepEqual(readTarget("all"), { kind: "all" });
+  assert.deepEqual(readTarget("friends"), { kind: "friends" });
+  assert.deepEqual(readTarget(uuid), { kind: "id", id: uuid });
+  assert.deepEqual(readTarget(`answered:${uuid}`), { kind: "answered", rival: uuid });
+  for (const bad of ["answered:", "answered:nao-e-uuid", "qualquer-coisa", "friends ", "", " all", null, 3, {}]) assert.equal(readTarget(bad), null, String(bad));
+});
+
+await ok("reteste da bolinha (spec 11): com /friends aberto, o GET que volta antes do POST não faz a bolinha subir", async () => {
+  const { applyFriendsRead } = await import("../src/lib/notify.ts");
+  const actor = { id: "a", handle: "a", name: "A", image: null };
+  const n = (i, type, extra = {}) => ({ id: String(i), type, actor, room: null, duel: null, createdAt: "", read: false, ...extra });
+  const future = new Date(Date.now() + 3_600_000).toISOString();
+  // o servidor ainda diz 28 não lidos; a lista traz os 20 mais novos: 19 "respondeu" e 1 convite vivo
+  const items = [n(0, "duel_challenge", { duel: { id: "d", mode: "emoji", day: 1, href: "/duel?x", expiresAt: future } })];
+  for (let i = 1; i < 20; i++) items.push(n(i, "duel_answered"));
+  const { state, flipped } = applyFriendsRead({ unread: 28, items });
+  assert.equal(state.unread, 1); // só o convite vivo, nunca 9 nem 28
+  assert.equal(flipped, 19); // viraram aqui: manda de novo só o {read:"friends"}, não 19 POSTs
+  assert.equal(state.items[0].read, false);
+  // de novo, já aplicado: nada a virar (não repete o POST)
+  assert.equal(applyFriendsRead(state).flipped, 0);
+});
+
 if (!process.env.DATABASE_URL) {
   console.log(`check-notifv: ${n} testes ok (pulou os do banco: sem o banco do dev)`);
   process.exit(0);
 }
 const { rows } = await import("../src/lib/db.ts");
 const { dailyNumber } = await import("../src/lib/game.ts");
-const { notify, dropNotifications } = await import("../src/lib/notifications.ts");
+const { notify, dropNotifications, markReadFriends, markReadAnswered } = await import("../src/lib/notifications.ts");
 const { requestFriend, acceptFriend, declineFriend, removeFriend, friendPageOf } = await import("../src/lib/friends.ts");
 const { sendDuelChallenge, cancelDuelChallenge, acceptDuelChallenge, notifyAnswered, closeInvitesBetween } = await import("../src/lib/duelChallenges.ts");
 
@@ -139,6 +172,33 @@ try {
     for (const id of made) await rows("INSERT INTO friendships (user_id, friend_id, status) VALUES ($1, $2, 'accepted'), ($2, $1, 'accepted')", [hub, id]);
     assert.equal(await friendPageOf(hub, made[0]), 1);
     assert.equal(await friendPageOf(hub, made[10]), 2); // o 11º (por @) fica na página 2
+  });
+  await ok("bolinha de Amigos (spec 11, N1–N4): abrir /friends marca tudo menos o convite vivo, também fora dos 20, só da própria conta", async () => {
+    const [r, s2, o] = [await user(`nv_${tag}_r`), await user(`nv_${tag}_s`), await user(`nv_${tag}_o`)];
+    const unread = (who) => rows("SELECT type FROM notifications WHERE user_id = $1 AND read_at IS NULL ORDER BY type", [who]);
+    // N3: 25 avisos antigos ("respondeu"), mais que a lista de 20
+    for (let i = 0; i < 25; i++)
+      await rows("INSERT INTO notifications (user_id, type, actor_id, mode, day, created_at) VALUES ($1, 'duel_answered', $2, 'emoji', 1, now() - interval '1 day')", [r, s2]);
+    await rows("INSERT INTO notifications (user_id, type, actor_id) VALUES ($1, 'friend_accepted', $2)", [r, s2]);
+    await rows("INSERT INTO notifications (user_id, type, actor_id, mode, day, read_at) VALUES ($1, 'duel_closed', $2, 'emoji', 1, NULL)", [r, s2]);
+    // N2: convite vivo fica; convite vencido sai
+    await rows("INSERT INTO notifications (user_id, type, actor_id, mode, day, expires_at) VALUES ($1, 'duel_challenge', $2, 'pistas', 1, now() + interval '1 hour')", [r, s2]);
+    await rows("INSERT INTO notifications (user_id, type, actor_id, mode, day, expires_at) VALUES ($1, 'duel_challenge', $2, 'opening', 1, now() - interval '1 hour')", [r, s2]);
+    // N4: aviso de outra conta não é tocado
+    await rows("INSERT INTO notifications (user_id, type, actor_id) VALUES ($1, 'friend_accepted', $2)", [o, s2]);
+    const before = v(r);
+    assert.equal(await markReadFriends(r), 28); // 25 + aceite + fechado + convite vencido
+    assert.deepEqual((await unread(r)).map((x) => x.type), ["duel_challenge"]); // N1/N2: só o convite vivo
+    assert.equal((await unread(o)).length, 1); // N4
+    assert.ok(v(r) > before, "a versão sobe: as outras abas zeram a bolinha");
+    assert.equal(await markReadFriends(r), 0); // N1: não volta
+  });
+  await ok("janela Duelos no rival marca os \"respondeu\" daquele rival, só dele", async () => {
+    const [r, a1, a2] = [await user(`nv_${tag}_r2`), await user(`nv_${tag}_a1`), await user(`nv_${tag}_a2`)];
+    for (const a of [a1, a1, a2]) await rows("INSERT INTO notifications (user_id, type, actor_id, mode, day) VALUES ($1, 'duel_answered', $2, 'emoji', 1)", [r, a]);
+    assert.equal(await markReadAnswered(r, a1), 2);
+    assert.equal((await rows("SELECT 1 FROM notifications WHERE user_id = $1 AND read_at IS NULL", [r])).length, 1); // o do a2 fica
+    assert.equal(await markReadAnswered(r, "não-é-uuid"), 0);
   });
 } finally {
   if (ids.length) await rows("DELETE FROM users WHERE id = ANY($1::uuid[])", [ids]);

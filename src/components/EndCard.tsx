@@ -216,7 +216,7 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
   }
 
   const challenge = tiles.length > 0 && (
-    <ChallengeButton mode={mode} won={won} tiles={tiles} label={rival ? "Desafiar" : duel ? "Desafiar de novo" : "Desafiar um amigo"} />
+    <ChallengeButton mode={mode} won={won} tiles={tiles} label={rival ? "Desafiar" : duel ? "Desafiar de novo" : "Desafiar um amigo"} tone="grape" />
   );
 
   const pillRow = pills.length > 0 && (

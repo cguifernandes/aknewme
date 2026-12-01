@@ -23,11 +23,11 @@ import IncomingRequests, {
 } from "./IncomingRequests";
 import Pagination, { usePage } from "../Pagination";
 import NeedHandle from "./NeedHandle";
-import { useReadOnArrival } from "./Notifications";
 import {
   notificationAction,
   NOTIFY_EVENT,
   NOTIFY_VERSION_EVENT,
+  keepFriendsRead,
   refreshNotifications,
   notifyState,
   type NotificationItem,
@@ -95,7 +95,9 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
   }, []);
   /** a página de pedidos que veio com as listas (nova a cada recarga) */
   const incomingInitial = useMemo(() => ({ items: lists?.incoming ?? [], page: lists?.incomingPage ?? 1 }), [lists]);
-  useReadOnArrival(toFriends);
+  // abriu /friends: tudo o que não pede ação sai da bolinha, numa chamada só ao servidor (spec 11, N1 e N3); o que chega
+  // com a tela aberta também (amizade, "respondeu", duelo fechado). O convite de duelo vivo continua contando (N2)
+  useEffect(() => keepFriendsRead(), []);
 
   const load = useCallback(async () => {
     // a página atual de cada lista (depois de aceitar/remover/cancelar, a mesma página vem de novo, já atualizada)

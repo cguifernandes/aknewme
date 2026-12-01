@@ -157,3 +157,5 @@ Testado pelo bot de QA, sem prints: build de produção (cópia na 3100), 375×6
 - Não comparei a altura de antes com a de agora (não há medida de antes).
 
 Aprovada pelo QA em 30/11/2026, com a ressalva do U-E5.
+
+- Botão de desafiar do fim de jogo ("Desafiar", "Desafiar de novo", "Desafiar um amigo") passou de lime para o roxo primário (GRAPE_PRIMARY, tone="grape" em EndCard.tsx), pedido do dono (30/11).

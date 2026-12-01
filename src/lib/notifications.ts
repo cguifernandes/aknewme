@@ -121,6 +121,51 @@ export async function listNotifications(me: string): Promise<{ unread: number; i
 }
 
 /** Marca como lida uma (pelo id) ou todas. Só as de quem está logado. */
+/**
+ * Abriu /friends (spec 11, "Bolinha de Amigos que não some"): marca como lido, numa consulta só e sem depender da lista
+ * de 20, tudo o que não pede ação. Só o convite de duelo vivo (no prazo e não aceito) continua contando. Só da própria
+ * conta. Devolve quantos marcou (e, se marcou, a versão sobe: as outras abas zeram a bolinha também).
+ */
+export async function markReadFriends(me: string): Promise<number> {
+  const done = await rows(
+    `UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL
+       AND NOT (type = 'duel_challenge' AND accepted_at IS NULL AND expires_at > now())
+     RETURNING 1`,
+    [me],
+  );
+  if (done.length) await bumpNotifications(me);
+  return done.length;
+}
+
+/** Abriu a janela Duelos no rival: marca como lidos os "respondeu seu duelo" dele (todos, não só os da lista) */
+export async function markReadAnswered(me: string, rival: string): Promise<number> {
+  if (!UUID_RE.test(rival)) return 0;
+  const done = await rows(
+    "UPDATE notifications SET read_at = now() WHERE user_id = $1 AND actor_id = $2 AND type = 'duel_answered' AND read_at IS NULL RETURNING 1",
+    [me, rival],
+  );
+  if (done.length) await bumpNotifications(me);
+  return done.length;
+}
+
+/**
+ * O que o POST /api/notifications aceita em `read` (spec 11, QA): "all", "friends", o id (uuid) de um aviso ou
+ * "answered:<uuid do rival>". Qualquer outra coisa é null (a rota responde 400).
+ */
+export function readTarget(read: unknown):
+  | { kind: "all" }
+  | { kind: "friends" }
+  | { kind: "id"; id: string }
+  | { kind: "answered"; rival: string }
+  | null {
+  if (typeof read !== "string") return null;
+  if (read === "all") return { kind: "all" };
+  if (read === "friends") return { kind: "friends" };
+  if (UUID_RE.test(read)) return { kind: "id", id: read };
+  const rival = read.startsWith("answered:") ? read.slice(9) : "";
+  return UUID_RE.test(rival) ? { kind: "answered", rival } : null;
+}
+
 export async function markRead(me: string, id?: string) {
   if (id !== undefined && !UUID_RE.test(id)) return;
   await rows(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL${id ? " AND id = $2" : ""}`, id ? [me, id] : [me]);

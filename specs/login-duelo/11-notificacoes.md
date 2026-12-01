@@ -103,3 +103,117 @@ Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), br
 - **N5:** `tsc`, `npm test`, `check:data` e o build passam.
 
 Aprovada pelo QA em 28/11/2026.
+
+## Bolinha de "Amigos" que não some (dono, 30/11)
+- Bug: a bolinha "1" de "Amigos" no menu nunca some. Na staging, @guiizitos tem 1 `duel_answered` não lido (Emoji #205). Hoje só "Ver placar" no alerta marca esse aviso como lido: abrir /friends marca só os de amizade (`toFriends`: o href é /friends).
+- Regra: abrir /friends marca como lido **tudo o que não pede ação**: pedido e aceite de amizade, "respondeu seu duelo" (`duel_answered`) e duelo fechado (`duel_closed`).
+  - Fica não lido só o **convite de duelo pendente** (`duel_challenge` no prazo e não aceito), que continua contando até ser aceito, cancelado ou vencer.
+  - Abrir a janela Duelos no rival (`/?duelos=<id>`) marca também o `duel_answered` daquele rival.
+- A marcação é feita no servidor numa chamada só, sem depender da lista de 20 que o navegador recebe. Assim, aviso antigo fora da lista também sai da conta. Ex.: POST /api/notifications { read: "friends" } marca todos os não lidos, menos `duel_challenge` vivo.
+- Critérios:
+  - N1. Com um `duel_answered` não lido, abrir /friends zera a bolinha na hora, e ela não volta na próxima consulta.
+  - N2. Convite de duelo pendente continua na bolinha até ser aceito, cancelado ou vencer.
+  - N3. Aviso não lido mais antigo que os 20 da lista também é marcado.
+  - N4. Só marca avisos da própria conta.
+- **Evidências (30/11):**
+  - **Servidor (`src/lib/notifications.ts`):**
+    - `markReadFriends(me)` faz um `UPDATE` só e marca tudo o que não foi lido, menos o `duel_challenge` vivo (não aceito e com prazo no futuro). Só olha `user_id = me`, sem depender da lista de 20.
+    - `markReadAnswered(me, rival)` marca os `duel_answered` desse rival.
+    - Se marcaram algo, sobem a versão (spec 21), e as outras abas zeram a bolinha.
+    - `POST /api/notifications` aceita `{ read: "friends" }` e `{ read: "answered:<rival>" }`, no grupo de limite `notifications-read`.
+  - **Navegador:**
+    - Ao abrir, o `FriendsPanel` chama `markFriendsRead()`, que zera na tela na hora e faz uma chamada só ao servidor.
+    - O que chega com a tela aberta (amizade, "respondeu" e duelo fechado) também é marcado, pelo `useReadOnArrival`.
+    - A janela Duelos no rival (pelo link `/?duelos=<id>` ou pelo "Ver placar") chama `markAnsweredRead(rival)`.
+  - **Testes (`check-notifv`, 11 casos):**
+    - N1: o `duel_answered` sai e não volta (a 2ª chamada marca 0);
+    - N2: o convite vivo fica e o vencido sai;
+    - N3: 25 avisos antigos, além dos 20 da lista, saem;
+    - N4: o aviso de outra conta fica;
+    - a versão sobe;
+    - a janela Duelos marca só o rival aberto.
+  - **Checagens:** `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.
+
+### QA da bolinha de Amigos (30/11)
+
+Testado pelo bot de QA, sem prints: build de produção (cópia na 3100), Redis local, branch `teste-login` e contas `qa_*` apagadas. A porta 3000 estava livre e não foi tocada. Medido em 375 e 1280.
+
+A conta de teste tinha 28 avisos não lidos:
+- 2 "respondeu seu duelo", de 2 rivais;
+- 1 convite de duelo vivo (vence em 15 min);
+- 22 aceites de amizade recentes;
+- 3 pedidos de 5 dias atrás, fora dos 20 da lista.
+
+Outra conta tinha 1 "respondeu" não lido. No teste, cada página teve um IP próprio, porque o limite `notifications-read` é de 20 por minuto por IP. Scripts: `ui-11n`, `probe-11n` e `probe-11n-api`.
+
+**✗ Falhas**
+- **N2: abrir /friends marca como lido o convite de duelo vivo, e a bolinha zera com o convite ainda pendente.** Acontece a 375 e a 1280.
+  - Reproduzir: deixar a conta com só um `duel_challenge` vivo (não aceito e dentro do prazo). Na home, o menu diz "Menu, 1 notificação não lida". Abrir /friends: o menu passa a "Menu", e no banco o convite fica com `read_at` preenchido, sem `accepted_at` e ainda dentro do prazo.
+  - A tela manda `{ read: "friends" }` e, logo depois, `{ read: "<id do convite>" }`.
+  - O servidor está certo: só com `{ read: "friends" }` pela API, o convite continua não lido e `unread = 1`.
+  - Causa provável: `FriendsPanel.tsx:60`, `readHere = toFriends(n) || …`. O `toFriends` (linha 57) aceita todo aviso cujo `notificationAction(n).href` é `/friends`, e o do convite de duelo é. O `useReadOnArrival(readHere)` marca então o convite pelo id.
+  - Sugestão: tirar o `duel_challenge` do `readHere`, ou o vivo, como faz o servidor.
+- **Segurança (baixa): alguns valores inválidos do POST dão 204 em vez de 400.**
+  - Com `"answered:"` (vazio), `"answered:nao-e-uuid"`, `"qualquer-coisa"` e `"friends "` (com espaço), o servidor responde 204.
+  - `123`, `""` e `null` dão 400.
+  - Não marca nada de outra conta, mas a spec pede 400.
+
+**✓ Passou**
+- **Janela Duelos do rival** (`/?duelos=<id>`): marca só o "respondeu" daquele rival. O do outro rival e o convite ficam não lidos.
+- **N1:** o "respondeu" sai ao abrir /friends e não volta. A bolinha continua igual 5 s depois, ao recarregar /friends e na home.
+- **N3:** os 3 pedidos de 5 dias atrás, fora dos 20 da lista, foram marcados.
+- **N4:** o aviso da outra conta continua não lido.
+- **N2, parte do vencimento:** convite vencido sai da bolinha (0).
+- **Segurança:** 401 sem sessão e 403 de outra origem.
+
+~~Não aprovada: 2 itens (N2 na tela; 400 para os valores inválidos).~~ Os 2 foram corrigidos: veja o reteste abaixo.
+- **Correções do QA (30/11):**
+  1. N2: o que /friends marca ao chegar com a tela aberta virou `readOnFriends` (`src/lib/notify.ts`). Ele nunca pega `duel_challenge`: o link do convite sem a partida de quem desafiou é /friends, e por isso ele entrava. O convite vencido já sai da lista sozinho. O `FriendsPanel` usa essa função no `useReadOnArrival`.
+  2. Segurança: o `POST /api/notifications` passa o `read` por `readTarget` (`src/lib/notifications.ts`), que só aceita "all", "friends", o uuid de um aviso ou "answered:<uuid>". O resto ("answered:", "answered:nao-e-uuid", "qualquer-coisa", "friends " com espaço…) dá 400.
+  - Testes no `check-notifv` para os dois. `npx tsc --noEmit` sem erros; `npm test` passa.
+
+#### Reteste da bolinha (30/11)
+
+Build de produção novo. A porta 3000 estava livre e não foi tocada. `ui-11n` (375 e 1280) e `ui-11n-tl` (linha do tempo da bolinha, 3 rodadas a mais).
+
+**✓ Corrigido**
+- **N2:** abrir /friends não marca o convite vivo. A bolinha fica em 1, e no banco o convite continua sem `read_at`. O convite vencido sai (0).
+- **POST:** `"answered:"`, `"answered:nao-e-uuid"`, `"qualquer-coisa"` e `"friends "` dão 400, assim como `123`, `""` e `null`. `"all"`, `"friends"`, um id válido e `"answered:<uuid>"` dão 204. Sem sessão 401, outra origem 403.
+- **N1, N3, N4 e a janela Duelos do rival** continuam passando.
+
+**✗ Falha (intermitente): ao abrir /friends, a bolinha às vezes mostra um número errado por 2 a 3 s**
+- Em 2 de 4 rodadas (uma a 375 e outra a 1280), a conta tinha 28 não lidos (só 1 deles é o convite vivo). A bolinha foi 0 → **9** (em 0,7–2,1 s) → 1 (em 3,6–4,7 s). Nas outras 2 rodadas, foi direto a 1 (em 0,7 s).
+- Causa provável: corrida entre o `markFriendsRead()` e a primeira leitura da lista.
+  - Se o GET de /api/notifications volta antes de o servidor gravar o "friends", chega `unread = 28`.
+  - Então o `useReadOnArrival(readOnFriends)` (`notify.ts:244`, `markReadWhere`) desconta só os 19 itens visíveis da lista de 20 (28 − 19 = 9).
+  - Depois, ele manda **um POST por id** (até 19 seguidos).
+  - A bolinha só acerta na consulta seguinte, quando a versão muda.
+- Efeito extra: esses até 19 POSTs gastam quase todo o limite de 20 por minuto do `notifications-read`, por usuário e por IP. Outra marcação de lida nesse minuto pode tomar 429.
+- Sugestão:
+  - no `markReadWhere` da /friends, mandar `{ read: "friends" }` uma vez, em vez de um POST por id;
+  - e, na leitura que volta logo depois de abrir /friends, aplicar o `readOnFriends` ou ignorar a resposta que saiu antes do POST.
+
+**Botão de desafiar do fim de jogo**
+- "Desafiar um amigo" a 375 e a 1280: roxo (`rgb(75, 43, 214)`), texto branco, 48 px e `sweep-lime`.
+- No hover a 1280, o texto fica ink com o lime entrando.
+- "Desafiar de novo" e "Desafiar" (depois de um duelo) não foram vistos nesta rodada: usam o mesmo botão no código.
+
+~~Não aprovada: 1 item (a bolinha errada por 2–3 s ao abrir /friends, às vezes).~~ Corrigido: veja o reteste abaixo.
+- **Reteste (30/11), bolinha 0 → 9 → 1, corrigido:**
+  - Com /friends aberto (`keepFriendsRead`, `src/lib/notify.ts`), toda atualização do estado passa por `applyFriendsRead`. O que bate com `readOnFriends` entra como lido, e a bolinha conta só os convites vivos não lidos. Assim, o GET que volta antes do `{read:"friends"}` gravar não faz a bolinha subir.
+  - Para o servidor sai só `{read:"friends"}`: um ao abrir e, se algo que chegou foi virado aqui, outro, no máximo a cada 3 s e um por vez. Saíram o `useReadOnArrival` e o `markReadWhere` (1 POST por id) do /friends, então o limite de 20/min do `notifications-read` não se gasta.
+  - Ao sair da tela, a regra deixa de valer.
+  - Teste no `check-notifv`: 28 não lidos no servidor, 19 "respondeu" + 1 convite vivo na lista → bolinha 1, 19 virados, e a segunda passada não vira nada. `npx tsc --noEmit` sem erros; `npm test` passa.
+
+#### Reteste da corrida da bolinha (30/11)
+
+Build de produção novo, com o `applyFriendsRead`. A porta 3000 estava livre e não foi tocada. `ui-11n3`: 28 ✓, 0 ✗.
+
+- **Linha do tempo:** 6 rodadas, 3 a 375 e 3 a 1280. Cada conta tinha 28 não lidos, 1 deles o convite vivo. A bolinha foi direto de 0 (carregando) para **1** em 104–130 ms, sem passar por outro número, com amostra a cada 50 ms por 7 s.
+- **POSTs:** 1 por abertura de /friends, só `{ read: "friends" }`, todos 204. Ao todo, 6 POSTs e 0 com 429.
+- **N1–N4:** em todas as rodadas, só o convite vivo fica não lido no banco, e o aviso da outra conta fica intacto. A bolinha continua em 1 ao recarregar /friends e na home.
+- **Depois de sair do /friends** (375 e 1280):
+  - um pedido de amizade novo volta a contar (1 → 2) em cerca de 0,6 s;
+  - voltar ao /friends marca o pedido novo (2 → 1).
+
+Aprovada pelo QA em 30/11/2026.
