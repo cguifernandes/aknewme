@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/account";
 import { myGame, prefetchRivals, saveDuelToAccount } from "@/lib/accountDuels";
 import { challengeLink, cleanNick, DUEL_SENT_EVENT, sentDuelId } from "@/lib/challenge";
-import { canCopyLink, type Invite } from "@/lib/duelCard";
+import { canCopyLink, inviteUntil, type Invite } from "@/lib/duelCard";
 import { DUEL_TEXT } from "@/lib/duelTexts";
 import { openDuelsFromHref } from "@/lib/duelsWindow";
 import { challengeLine } from "@/lib/endcard";
@@ -22,6 +22,8 @@ export const CARD_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-
 export const CARD_MAIN = "relative grid min-h-12 w-full place-items-center rounded-full px-2 py-2.5 text-sm font-bold";
 /** Linha de baixo do cartão ("Copiar link", "o duelo libera depois"): 44 px de toque */
 export const CARD_FOOT = "mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm";
+/** Os 2 botões do bloco do convite (spec 19, 01/12): mesma largura, uma linha, 44 px de toque no celular */
+const BLOCK_BTN = "relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-bold whitespace-nowrap sm:min-h-10";
 /** Botão branco do cartão (o "Jogar" da ModeCard): o lime entra da esquerda no hover/foco */
 const WHITE = "bg-paper text-ink sweep-lime";
 /** "Link copiado!" por 2,5 s; o erro fica até a próxima ação (spec 18) */
@@ -232,18 +234,54 @@ export default function FriendChallengeButton({
             {DUEL_TEXT.seeScoreMode}
           </button>
         ) : state === "pending" || state === "accepted" ? (
-          // enviado: cheio (disabled-full); aceito: a 60% (regra global). Numa linha, com o check (truncate só de segurança)
-          <button
-            type="button"
-            disabled
-            aria-label={(state === "pending" ? DUEL_TEXT.sentModeLabel : DUEL_TEXT.acceptedModeLabel)(label)}
-            className={`${CARD_MAIN} bg-lime-deep text-ink ${state === "pending" ? "disabled-full" : ""}`}
-          >
-            <span className="flex max-w-full items-center gap-2 whitespace-nowrap">
-              <span className="truncate">{state === "pending" ? DUEL_TEXT.sent : DUEL_TEXT.accepted}</span>
-              <Icon icon={faCheck} className="shrink-0" />
-            </span>
-          </button>
+          // enviado/aceito (spec 19, 01/12): bloco com o check, o prazo e os botões lado a lado, da mesma largura.
+          // Enviado: "Copiar link" (lime) + "Cancelar" (contorno); sem o jogo aqui, só o "Cancelar". Aceito: "Copiar link" a 60%
+          <div role="group" aria-label={(state === "pending" ? DUEL_TEXT.sentModeLabel : DUEL_TEXT.acceptedModeLabel)(label)} className="rounded-2xl bg-grape-deep p-3">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-ink">
+                <Icon icon={faCheck} className="text-xs" />
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-sm font-bold text-white">{state === "pending" ? DUEL_TEXT.blockSent : DUEL_TEXT.blockAccepted}</p>
+                <p className="truncate text-xs text-lavender">
+                  {state === "pending" ? DUEL_TEXT.blockUntil(inviteUntil(deadline)) : DUEL_TEXT.blockWaiting}
+                </p>
+              </div>
+            </div>
+            {(canCopyLink(hasGame) || state === "pending") && (
+              <div className={`mt-3 grid gap-2 ${canCopyLink(hasGame) && state === "pending" ? "grid-cols-2" : "grid-cols-1"}`}>
+                {canCopyLink(hasGame) && (
+                  <button
+                    type="button"
+                    onClick={copyLink}
+                    aria-label={copied ? undefined : DUEL_TEXT.copyMode(label)}
+                    disabled={state === "accepted"}
+                    className={`${BLOCK_BTN} ${LIME_DARKEN} ${CARD_FOCUS}`}
+                  >
+                    {copied ? DUEL_TEXT.blockCopied : DUEL_TEXT.copyLink}
+                    {copied && <Icon icon={faCheck} className="text-xs" />}
+                  </button>
+                )}
+                {state === "pending" && (
+                  <button
+                    type="button"
+                    onClick={cancel}
+                    aria-label={DUEL_TEXT.cancelMode(label)}
+                    aria-busy={cancelling}
+                    aria-disabled={cancelling || undefined}
+                    className={`${BLOCK_BTN} border-2 border-white/40 text-white not-aria-busy:hover:border-white/70 not-aria-busy:hover:bg-white/10 ${CARD_FOCUS}`}
+                  >
+                    <span className={cancelling ? "invisible" : ""}>{DUEL_TEXT.blockCancel}</span>
+                    {cancelling && (
+                      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+                        <Spinner />
+                      </span>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           // pode enviar (e de novo depois de um erro): branco; enviando, só o spinner na mesma largura
           <button
@@ -270,35 +308,16 @@ export default function FriendChallengeButton({
             {error}
           </p>
         )}
-        {state !== "answered" && canCopyLink(hasGame) && (
-          // "Copiar link": um <button> sublinhado (não um <a>); aceito, desativado a 60%
+        {(state === "idle" || state === "sending") && canCopyLink(hasGame) && (
+          // "Copiar link" sublinhado só antes de enviar; enviado e aceito, ele fica no bloco do convite
           <button
             type="button"
             onClick={copyLink}
             aria-label={copied ? undefined : DUEL_TEXT.copyMode(label)}
-            disabled={state === "accepted"}
             className={`${CARD_FOOT} rounded-full font-bold text-white underline decoration-2 underline-offset-4 not-disabled:hover:decoration-lime ${CARD_FOCUS}`}
           >
             {copied ? DUEL_TEXT.linkCopied : DUEL_TEXT.copyLink}
             {copied && <Icon icon={faCheck} className="text-xs" />}
-          </button>
-        )}
-        {state === "pending" && (
-          // só no convite esperando, depois do "Copiar link" (spec 20, UI): mesmo estilo; cancelando, só o spinner
-          <button
-            type="button"
-            onClick={cancel}
-            aria-label={DUEL_TEXT.cancelMode(label)}
-            aria-busy={cancelling}
-            aria-disabled={cancelling || undefined}
-            className={`${CARD_FOOT} relative rounded-full font-bold text-white underline decoration-2 underline-offset-4 not-disabled:hover:decoration-lime ${CARD_FOCUS}`}
-          >
-            <span className={cancelling ? "invisible" : ""}>{DUEL_TEXT.cancelButton}</span>
-            {cancelling && (
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-                <Spinner />
-              </span>
-            )}
           </button>
         )}
       </div>

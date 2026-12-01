@@ -269,3 +269,12 @@ Aprovada pelo QA em 28/11/2026.
   - o `animate-enter` do "Tentativa a tentativa"/"Rodada a rodada" ao abrir;
   - o `transition-transform` da seta, que continua virando, só sem animar.
   - O `DuelRounds` e as linhas não tinham outra animação.
+- **Bloco do convite (01/12, pedido do dono, sem QA):** em `FriendChallengeButton.tsx`, o "Duelo enviado ✓" cheio e os links sublinhados "Copiar link"/"Cancelar convite" do estado enviado viraram um bloco igual em todos os modos.
+  - **Bloco:** `bg-grape-deep rounded-2xl p-3`, `role=group`, com o `aria-label` de antes. Dentro, um círculo lime com o check, "Convite enviado" e "vale até 23:59".
+  - **Prazo:** `inviteUntil` (`src/lib/duelCard.ts`) mostra a meia-noite de Brasília como 23:59 e, com `DUEL_INVITE_SECONDS`, a hora do prazo.
+  - **Botões:** lado a lado e da mesma largura (`grid-cols-2`), em uma linha e com 44 px no celular: "Copiar link" lime (`LIME_DARKEN`; copiado, "Copiado! ✓") e "Cancelar" com contorno `border-white/40` e spinner ao cancelar. Sem o jogo no aparelho, só o "Cancelar", na largura toda.
+  - **Aceito:** o mesmo bloco, com "Duelo aceito" e "esperando o placar", e o "Copiar link" desativado (60%), sem "Cancelar".
+  - **Linha de estado do enviado:** "Esperando seu amigo jogar" (era "Duelo enviado · esperando").
+  - **Sem mudança:** erros, foco depois de cancelar, `aria-live` e `cancelNote`.
+  - **Janela:** 56rem (era 48rem), e os 3 cartões lado a lado a partir de `lg` (1024 px; era `md`). Por conta, cada botão tem ~104 px a 1024+ ("Copiar link" ~96 px). Abaixo de 1024, os cartões empilham com a largura toda: a 375 px, ~115 px por botão. Isso muda o C5 (3 colunas a partir de 768 px).
+  - **Textos** novos em `duelTexts.ts`. Teste do `inviteUntil` no `check-duelcard`. `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.

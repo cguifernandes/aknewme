@@ -35,7 +35,7 @@ export const DUEL_TEXT = {
   acceptedModeLabel: (mode: string) => `Duelo aceito no ${mode}`,
   seeScoreModeLabel: (mode: string) => `Ver placar do ${mode}`,
   /** linha de estado do cartão (spec 19, seção 2): convite primeiro, depois o resultado */
-  stateSent: "Duelo enviado · esperando",
+  stateSent: "Esperando seu amigo jogar",
   stateAccepted: "Aceitou · jogando",
   stateAnswered: "Amigo terminou",
   stateNotPlayed: "Ainda não jogou hoje",
@@ -54,6 +54,14 @@ export const DUEL_TEXT = {
   cancelled: "Convite cancelado. Você pode enviar de novo.",
   cancelError: "Não deu para cancelar. Tente de novo.",
   linkCopied: "Link copiado!",
+  /** bloco do convite no cartão (spec 19, 01/12) */
+  blockSent: "Convite enviado",
+  blockUntil: (time: string) => `vale até ${time}`,
+  blockAccepted: "Duelo aceito",
+  blockWaiting: "esperando o placar",
+  /** os 2 botões do bloco (curtos: cabem lado a lado no cartão) */
+  blockCopied: "Copiado!",
+  blockCancel: "Cancelar",
   /** cartão no topo de /friends com os convites (uma linha por pessoa) e as respostas */
   noticesTitle: "Desafios",
   /** linha de quem desafiou: um modo ("no Emoji #202") ou vários ("em 2 modos") */

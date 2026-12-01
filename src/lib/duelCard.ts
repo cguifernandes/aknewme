@@ -23,3 +23,14 @@ export function cardView(hasGame: boolean, invite: Invite | undefined, loading: 
  * está no outro aparelho. Sem ele, o cartão mostra só o estado do convite (e o "Cancelar convite").
  */
 export const canCopyLink = (hasGame: boolean) => hasGame;
+
+const BRT = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/**
+ * Até que horas (Brasília) o convite vale, para "vale até 23:59": o prazo de verdade é a meia-noite, mostrada como 23:59.
+ * Com o prazo encurtado dos testes (DUEL_INVITE_SECONDS), a hora certa. `deadline` em ms (pode ter alguns segundos de erro
+ * do relógio do aparelho: arredonda para o minuto).
+ */
+export function inviteUntil(deadline: number): string {
+  const t = BRT.format(new Date(Math.round(deadline / 60_000) * 60_000));
+  return t === "00:00" ? "23:59" : t;
+}

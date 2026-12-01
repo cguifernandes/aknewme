@@ -22,7 +22,7 @@ export default function ChallengeDialog({ friend, onClose }: { friend: { id: str
       aria-label={DUEL_TEXT.dialogLabel(friend.name)}
       onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={closeOnBackdrop}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100%-2rem))] overflow-y-auto rounded-3xl bg-white p-6 text-ink shadow-pop-lg backdrop:bg-ink/60 sm:p-7"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-y-auto rounded-3xl bg-white p-6 text-ink shadow-pop-lg backdrop:bg-ink/60 sm:p-7"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 tabIndex={-1} data-dialog-title className="font-display text-2xl leading-tight font-extrabold tracking-tight outline-none">{DUEL_TEXT.dialogTitle}</h2>

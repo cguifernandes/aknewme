@@ -194,7 +194,7 @@ export default function ChallengeModes({
   // com amigo (janela "Duelo de hoje", specs/login-duelo/19-cartoes-do-duelo.md): cartões grape, 3 colunas a partir de md
   return (
     <div className={className}>
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid gap-3 lg:grid-cols-3">
         {MODES.map((m) => {
           // o resultado deste aparelho ou, logado, a partida salva na conta (outro aparelho: spec 22, R5)
           const saved = mine[m];
