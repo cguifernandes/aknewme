@@ -187,3 +187,4 @@ Medido a 375, com toque simulado (`ui-4aj`). Em cada janela, comparei a cor do t
 - Só num iPhone de verdade: a cor real do elástico do iOS.
 
 Aprovado pelo QA em 01/12/2026.
+- "Desafiar um amigo" (sem duelo ainda) volta ao lime (LIME_DARKEN); "Desafiar de novo" e "Desafiar" (depois de um duelo) ficam no roxo primário. Pedido do dono (01/12).
