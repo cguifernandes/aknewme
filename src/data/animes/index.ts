@@ -3,8 +3,10 @@
 // desta pasta, divididos pela década de estreia:
 //   classicos.ts  → até 1999
 //   anos-2000.ts  → 2000 a 2009
-//   anos-2010.ts  → 2010 a 2014
-//   anos-2015.ts  → 2015 a 2019
+//   anos-2010.ts  → 2010 a 2012
+//   anos-2013.ts  → 2013 a 2014
+//   anos-2015.ts  → 2015 a 2017
+//   anos-2018.ts  → 2018 a 2019
 //   anos-2020.ts  → 2020 em diante
 // Cole o anime novo no arquivo da década certa; a lista ANIMES abaixo
 // junta todos. Se um arquivo passar de 500 linhas, divida-o.
@@ -27,7 +29,9 @@
 
 import { ANOS_2000 } from "./anos-2000";
 import { ANOS_2010 } from "./anos-2010";
+import { ANOS_2013 } from "./anos-2013";
 import { ANOS_2015 } from "./anos-2015";
+import { ANOS_2018 } from "./anos-2018";
 import { ANOS_2020 } from "./anos-2020";
 import { ANILIST_FAVOURITES } from "./anilist";
 import { CLASSICOS } from "./classicos";
@@ -65,7 +69,7 @@ export type Anime = {
   favourites?: number;
 };
 
-export const ANIMES: Anime[] = [...CLASSICOS, ...ANOS_2000, ...ANOS_2010, ...ANOS_2015, ...ANOS_2020].map((a) => {
+export const ANIMES: Anime[] = [...CLASSICOS, ...ANOS_2000, ...ANOS_2010, ...ANOS_2013, ...ANOS_2015, ...ANOS_2018, ...ANOS_2020].map((a) => {
   const m = MAL[a.title];
   const favourites = ANILIST_FAVOURITES[a.title];
   return { ...a, ...(m && { mal: { id: m[0], score: m[1], members: m[2], image: m[3], cover: m[4] } }), ...(favourites && { favourites }) };

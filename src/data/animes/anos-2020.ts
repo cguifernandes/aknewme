@@ -19,6 +19,34 @@ export const ANOS_2020: Anime[] = [
     ],
   },
   {
+    title: "Kanojo, Okarishimasu",
+    aliases: ["kanojo okarishimasu", "rent-a-girlfriend", "rent a girlfriend"],
+    emojis: ["💸", "💔", "🎭", "🌹"],
+    emojiClues: ["Um universitário sem sorte no amor paga para ter companhia.", "A companhia finge ser sua namorada."],
+    year: 2020,
+    studio: "TMS Entertainment",
+    genre: "Comédia / Drama / Romance",
+    episodes: "12",
+    synopsis: "Um universitário sem sorte no amor contrata uma acompanhante que finge ser sua namorada, e a relação começa a mudar.",
+    openings: [
+      { name: "Centimeter (センチメートル)", artist: "the peggies", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/f7/d1/c7f7d1fe-cd03-ee36-59c4-7c3ae85f7521/mzaf_1257827614484973085.plus.aac.p.m4a", appleMusic: "https://music.apple.com/jp/album/%E3%82%BB%E3%83%B3%E3%83%81%E3%83%A1%E3%83%BC%E3%83%88%E3%83%AB/1536319029?i=1536319030&uo=4" },
+    ],
+  },
+  {
+    title: "Kami no Tou: Tower of God",
+    aliases: ["kami no tou", "tower of god"],
+    emojis: ["🗼", "☁️", "🧗", "🗝️"],
+    emojiClues: ["Uma torre promete realizar o desejo de quem chegar ao topo.", "Um garoto que só conheceu uma caverna escura decide subir."],
+    year: 2020,
+    studio: "Telecom Animation Film",
+    genre: "Ação / Aventura / Drama / Fantasia / Mistério",
+    episodes: "13",
+    synopsis: "Uma torre promete realizar o desejo de quem chegar ao topo, e um garoto que só conhecia uma caverna escura decide subir.",
+    openings: [
+      { name: "TOP (\"Tower of God\" OP)", artist: "Stray Kids", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/da/ff/6a/daff6adf-b1b6-fa25-1e1f-b7ca823ad792/mzaf_7233545761748474042.plus.aac.p.m4a", appleMusic: "https://music.apple.com/us/album/top-tower-of-god-op/1608256891?i=1608257046&uo=4" },
+    ],
+  },
+  {
     title: "Tokyo Revengers",
     aliases: ["tokyo revengers"],
     emojis: ["🏍️", "⏪", "👊", "🐉"],
@@ -73,6 +101,20 @@ export const ANOS_2020: Anime[] = [
     synopsis: "Um príncipe surdo, pequeno e ridicularizado por todos sonha em ser o maior rei do mundo, acompanhado de uma sombra misteriosa que vira seu primeiro amigo.",
     openings: [
       { name: "BOY", artist: "King Gnu", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/78/40/9a/78409a26-c3bb-e861-7d2f-4accb92351fb/mzaf_8803043749982004835.plus.aac.p.m4a", appleMusic: "https://music.apple.com/jp/album/boy/1594389374?i=1594389376" },
+    ],
+  },
+  {
+    title: "Komi-san wa, Komyushou desu.",
+    aliases: ["komi can't communicate", "komi cant communicate", "komi-san", "komi san", "komi-san wa komyushou desu"],
+    emojis: ["🤐", "📚", "👥", "🏫"],
+    emojiClues: ["Uma garota linda quase não consegue falar com ninguém.", "O colega que quer ajudá-la tem um objetivo: fazer cem amigos."],
+    year: 2021,
+    studio: "OLM",
+    genre: "Comédia / Romance / Slice of life",
+    episodes: "12",
+    synopsis: "Um garoto tímido tenta ajudar uma colega linda, mas quase muda, a fazer cem amigos.",
+    openings: [
+      { name: "Cinderella (シンデレラ)", artist: "Cider Girl", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/96/5b/9c965b74-fb14-7659-140f-3b7764bb54f9/mzaf_7227900211851801402.plus.aac.p.m4a", appleMusic: "https://music.apple.com/jp/album/%E3%82%B7%E3%83%B3%E3%83%87%E3%83%AC%E3%83%A9/1587259900?i=1587259902&uo=4" },
     ],
   },
   {
@@ -144,6 +186,20 @@ export const ANOS_2020: Anime[] = [
     synopsis: "Após o fracasso do Japão na Copa, 300 jovens atacantes disputam um programa radical para criar o centroavante mais egoísta do mundo.",
     openings: [
       { name: "Chaos ga Kiwamaru", artist: "UNISON SQUARE GARDEN", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d5/ba/2a/d5ba2a63-d7da-94df-1f5d-277dea16eaff/mzaf_11441562371794325460.plus.aac.p.m4a", appleMusic: "https://music.apple.com/us/album/chaos-ga-kiwamaru/1679773768?i=1679774049" },
+    ],
+  },
+  {
+    title: "Yofukashi no Uta",
+    aliases: ["call of the night", "yofukashi no uta"],
+    emojis: ["🌙", "🧛", "🎤", "🌃"],
+    emojiClues: ["Um rapaz que não consegue dormir sai pelas ruas à noite.", "Ele conhece uma garota que pode ser uma vampira."],
+    year: 2022,
+    studio: "LIDENFILMS",
+    genre: "Comédia / Romance / Sobrenatural / Slice of life",
+    episodes: "13",
+    synopsis: "Um rapaz que não consegue dormir sai pelas ruas à noite e conhece uma garota que pode ser uma vampira.",
+    openings: [
+      { name: "堕天 - Daten", artist: "Creepy Nuts", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/da/87/9d/da879d4d-4806-74d6-b8d8-e716204649ff/mzaf_16999557806437919111.plus.aac.p.m4a", appleMusic: "https://music.apple.com/jp/album/%E5%A0%95%E5%A4%A9-daten/1631125189?i=1631125195&uo=4" },
     ],
   },
   {

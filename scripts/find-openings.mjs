@@ -12,8 +12,8 @@ import { readdirSync } from "node:fs";
 // Lê todos os arquivos de dados (menos o index.ts, que junta os outros).
 const DATA = new URL("../src/data/animes/", import.meta.url);
 const ALL = [];
-// catalogo-v1.ts é a lista congelada dos desafios antigos (src/lib/catalog.ts), não uma época
-for (const f of readdirSync(DATA).filter((f) => f.endsWith(".ts") && !["index.ts", "mal.ts", "anilist.ts", "catalogo-v1.ts"].includes(f))) {
+// catalogo-v1.ts e catalogo-v2.ts são as listas congeladas dos desafios antigos (src/lib/catalog.ts), não uma época
+for (const f of readdirSync(DATA).filter((f) => f.endsWith(".ts") && !["index.ts", "mal.ts", "anilist.ts", "catalogo-v1.ts", "catalogo-v2.ts"].includes(f))) {
   for (const list of Object.values(await import(new URL(f, DATA)))) ALL.push(...list);
 }
 

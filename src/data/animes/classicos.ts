@@ -298,6 +298,20 @@ export const CLASSICOS: Anime[] = [
     ],
   },
   {
+    title: "Serial Experiments Lain",
+    aliases: ["lain", "serial experiments lain"],
+    emojis: ["💻", "📧", "🌐", "👧"],
+    emojiClues: ["Uma garota recebe um e-mail de uma colega que morreu.", "A fronteira entre o mundo real e a rede começa a se apagar."],
+    year: 1998,
+    studio: "Triangle Staff",
+    genre: "Drama / Mistério / Psicológico / Sci-fi",
+    episodes: "13",
+    synopsis: "Uma adolescente recebe um e-mail de uma colega que havia morrido e começa a investigar até onde o mundo real e a rede se misturam.",
+    openings: [
+      { name: "Duvet", artist: "bôa", audioSrc: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8a/f5/82/8af582c2-c361-9494-327a-d3075068d740/mzaf_17099126382276763793.plus.aac.p.m4a", appleMusic: "https://music.apple.com/jp/album/duvet/1596227761?i=1596227762&uo=4", start: 1.1 },
+    ],
+  },
+  {
     title: "One Piece",
     aliases: ["one piece"],
     emojis: ["🏴‍☠️", "👒", "🍖", "🌊"],

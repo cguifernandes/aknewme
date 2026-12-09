@@ -13,7 +13,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 
 const DATA = new URL("../src/data/animes/", import.meta.url);
 const OUT = new URL("mal.ts", DATA);
-const SKIP = ["index.ts", "mal.ts", "anilist.ts", "catalogo-v1.ts"]; // catalogo-v1.ts: a lista congelada dos desafios antigos, não é época
+const SKIP = ["index.ts", "mal.ts", "anilist.ts", "catalogo-v1.ts", "catalogo-v2.ts"]; // catalogo-v1.ts e catalogo-v2.ts: as listas congeladas dos desafios antigos, não é época
 const DELAY_MS = 1300; // educado com o site: menos de 1 pedido por segundo
 const HEADERS = { "User-Agent": "Mozilla/5.0 (aknewme)" };
 

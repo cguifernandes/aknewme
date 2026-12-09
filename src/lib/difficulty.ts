@@ -17,15 +17,16 @@ export function levelOf(weekday: number): Level {
 }
 
 /**
- * Fatia do banco de onde sai o sorteio: fácil = o quarto mais popular; normal = a metade mais popular;
- * difícil = a metade menos conhecida (que nos outros dias só aparece no arquivo e no Mais ou Menos).
+ * Fatia do banco de onde sai o sorteio: fácil = o quarto mais popular; normal = a metade mais popular (`normal` = 1/2;
+ * do CATALOG_V3_FROM em diante, 2/3: specs/catalogo/02-menos-repeticao.md, decisão 3); difícil = a metade menos conhecida
+ * (que nos outros dias só aparece no arquivo e no Mais ou Menos).
  */
 // ponytail: popularidade = membros no MAL (público global); clássico forte só no Brasil (ex.: Cavaleiros do
 // Zodíaco) cai no dia difícil. Se os votos do /plays mostrarem isso, ajustar o anime à mão em vez de mudar a regra.
 // `members`: de onde vem a popularidade (o catálogo congelado usa a de quando foi congelado; ver src/lib/catalog.ts).
-export function poolFor<T extends Pick<Anime, "mal">>(level: Level, animes: T[], members = (a: T) => a.mal?.members ?? 0): T[] {
+export function poolFor<T extends Pick<Anime, "mal">>(level: Level, animes: T[], members = (a: T) => a.mal?.members ?? 0, normal = 1 / 2): T[] {
   const ranked = [...animes].sort((a, b) => members(b) - members(a));
   const half = Math.ceil(ranked.length / 2);
   if (level === "hard") return ranked.slice(half);
-  return ranked.slice(0, level === "easy" ? Math.ceil(ranked.length / 4) : half);
+  return ranked.slice(0, level === "easy" ? Math.ceil(ranked.length / 4) : Math.ceil(ranked.length * normal));
 }
