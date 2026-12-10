@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { dailyNumber, loadHistory, MODE_LABEL, MODE_PATH, type GameMode } from "@/lib/game";
+import { dailyNumber, loadHistory, MODE_PATH, type GameMode } from "@/lib/game";
 import { computeStats } from "@/lib/stats";
 import { CARD, MonthCard, outcome, titleOf } from "./StatsBoard";
 
@@ -24,10 +24,7 @@ export default function StatsCompact({ mode }: { mode: GameMode }) {
   if (!stats.played)
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-track px-4 py-3">
-        <p className="min-w-0 flex-1 text-sm text-pretty text-muted">
-          <span className="block font-display text-base font-extrabold text-ink">Nada por aqui ainda</span>
-          Jogue o desafio de hoje do Modo {MODE_LABEL[mode]}.
-        </p>
+        <p className="min-w-0 flex-1 font-display text-base font-extrabold text-ink">Nada por aqui ainda</p>
         <Link
           href={MODE_PATH[mode]}
           className="shrink-0 rounded-full bg-lime px-4 py-2 text-sm font-bold text-ink sweep-lime-deep active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape"

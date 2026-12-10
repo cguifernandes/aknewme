@@ -26,7 +26,7 @@ function byPerson(invites: NotificationItem[]) {
 /**
  * "Desafios" no topo de /friends (specs/login-duelo/15-desafio-por-notificacao.md): cartão grape com a bolinha lime da
  * quantidade; uma linha por pessoa que desafiou, com os modos juntos ("Ana te desafiou em 2 modos" ou "no Emoji #202"),
- * "o placar aparece depois que você jogar · expira em 1:42" (o convite que vence primeiro) e, à direita, um botão lime
+ * "até meia-noite" (spec visual/11, item 31) e, à direita, um botão lime
  * inteiro por modo ("Jogar Opening #202", LIME_DARKEN no hover). Só convites pendentes (spec 22: o servidor filtra os de
  * modos já salvos na conta), então nunca "Ver duelo". Convite vencido sai na hora (notify.ts). Só convites recebidos: as respostas aos seus duelos ("Bia respondeu…")
  * ficam na bolinha e no aviso, com "Ver placar". Sem convite, o cartão não aparece.

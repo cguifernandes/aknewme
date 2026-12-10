@@ -15,6 +15,7 @@
   --color-lavender: #d9cffc;
   --color-track: #ede8ff;
   --color-blush: #ff9ebf;
+  --color-blush-deep: #f77aa6; /* borda do card errado no Qual é maior? (specs/tamanho/08, AB12): um pouco mais forte que o blush */
   --color-sun: #ffe066; /* "parcial" na comparação de palpites */
   --color-bronze: #f2a877; /* medalha de bronze do Mais ou Menos */
   --color-x: #000000; /* preto da marca do X (botão "Postar no X") */
@@ -41,6 +42,7 @@
   /* Tema claro: fundo branco-lavanda e tons de texto com contraste AA sobre ele */
   --color-paper: #ffffff;
   --color-muted: #5e4fa2; /* texto secundário — 6.1:1 no paper */
+  --color-green: #15803d; /* acerto nos quadradinhos do Tamanho (specs/tamanho/09, P3) — 5.0:1 no paper */
   --color-danger: #c2255c; /* erro em texto — 5.1:1 no paper (blush não passa) */
   --color-danger-deep: #9c1a48; /* hover do texto danger (link-botão "Sair") — 7.4:1 no paper */
   --color-mist: #e6deff; /* só decorativo (アニメ do fundo) */
@@ -82,6 +84,11 @@
   --animate-hop-once: hop 0.6s ease-in-out 1;
   --animate-beat-once: beat 0.5s ease-in-out 1;
   --animate-eq: eq 0.7s ease-in-out infinite;
+  /* régua da prévia do Tamanho na Home (AC3): cresce de baixo para cima uma vez por hover; com movimento reduzido, fica completa */
+  --animate-measure: measure 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+  @keyframes measure {
+    0% { transform: scaleY(0); }
+  }
 
   @keyframes hop {
     0%, 100% { transform: translateY(0) rotate(0); }
@@ -146,6 +153,14 @@
   }
   @keyframes float {
     50% { transform: translateY(-6px); }
+  }
+  /* Selo do resultado do modo Tamanho (ResultMessage.tsx): surge com pulo, segura 1,8 s e sai em 0,3 s (2,1 s no total) */
+  --animate-seal: seal 2.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  @keyframes seal {
+    0% { transform: scale(0.4); opacity: 0; }
+    10% { transform: scale(1.08); opacity: 1; }
+    16%, 86% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.95) translateY(-12px); opacity: 0; }
   }
   /* Selo "Acertou!" do confete (Confetti.tsx): surge com pulo, segura e some */
   --animate-celebrate: celebrate 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -369,6 +384,52 @@ body {
     background: var(--color-lime);
     box-shadow: 0 0 0 3px var(--color-grape-ink);
   }
+}
+
+/* Controle do palpite do modo Tamanho (specs/tamanho/08): trilho de 6 px, grape até o botão e track no resto; botão de
+   18 px grape com borda branca. A área de toque é a altura do input, 44 px. */
+@utility slider-lg {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--color-grape) var(--val, 0%), var(--color-track) var(--val, 0%));
+  }
+  &::-moz-range-track {
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--color-grape) var(--val, 0%), var(--color-track) var(--val, 0%));
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    margin-top: -0.375rem;
+    border-radius: 9999px;
+    background: var(--color-grape);
+    border: 2px solid var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-lavender);
+  }
+  &::-moz-range-thumb {
+    width: 1.125rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    border-radius: 9999px;
+    background: var(--color-grape);
+    border: 2px solid var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-lavender);
+  }
+}
+
+/* Quadro do modo Tamanho (specs/tamanho/08, N4): quase branco, com grade fina */
+@utility bg-graph {
+  background-color: color-mix(in srgb, var(--color-track) 25%, var(--color-paper));
+  background-image: linear-gradient(to right, var(--color-track) 1px, transparent 1px), linear-gradient(to bottom, var(--color-track) 1px, transparent 1px);
+  background-size: 23px 23px;
 }
 
 /* Brilho lime que passa no botão principal do login (estilo C) */

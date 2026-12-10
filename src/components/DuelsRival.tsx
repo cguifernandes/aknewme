@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { initials, outcome, type DuelRecord, type Rival } from "@/lib/challenge";
 import { dailyAnimes } from "@/lib/game";
 import { DuelAccordion, short, when } from "./DuelResult";
@@ -13,6 +14,30 @@ export const TONES = ["bg-sun", "bg-blush", "bg-lavender", "bg-lime"];
 /** Cor do avatar pelo apelido: a mesma pessoa tem sempre a mesma cor. */
 export const tone = (nick: string) =>
   TONES[[...nick].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
+
+/**
+ * Foto do rival com conta por cima das iniciais coloridas; sem foto, ou se ela não carregar, ficam as iniciais. `className`: o
+ * tamanho; `children`: a bolinha de "novo" (o círculo não corta o que passa da borda).
+ */
+export function RivalAvatar({ rival: r, className, children }: { rival: Rival; className: string; children?: React.ReactNode }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  return (
+    <span aria-hidden="true" className={`relative flex shrink-0 items-center justify-center rounded-full font-extrabold text-ink ${tone(r.nick)} ${className}`}>
+      {initials(r.nick)}
+      {r.image && r.image !== broken && (
+        <img
+          key={r.image}
+          src={r.image}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(r.image!)}
+          className="absolute inset-0 size-full rounded-full bg-track object-cover"
+        />
+      )}
+      {children}
+    </span>
+  );
+}
 
 export const first = (nick: string) => nick.split(" ")[0];
 /** Quem vai melhor contra quem ("Você lidera", "Empatados", "Ana lidera"). */
@@ -43,12 +68,7 @@ export function RivalView({
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center gap-3 pr-10">
-        <span
-          aria-hidden="true"
-          className={`flex size-12 shrink-0 items-center justify-center rounded-full font-extrabold text-ink ${tone(r.nick)}`}
-        >
-          {initials(r.nick)}
-        </span>
+        <RivalAvatar rival={r} className="size-12" />
         <div className="min-w-0">
           <p className="truncate text-[11px] font-bold tracking-wider text-muted uppercase">
             Você x {r.nick}

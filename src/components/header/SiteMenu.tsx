@@ -6,7 +6,7 @@ import { useState } from "react";
 import { X_HANDLE, X_URL } from "@/lib/site";
 import { UnreadDot } from "../account/Notifications";
 import { ProfileAvatar, Spinner } from "../account/ui";
-import { HEADER_ICON_BTN } from "./buttons";
+import { HEADER_ACCOUNT_BTN, HEADER_ICON_BTN } from "./buttons";
 import { ITEM, ITEM_BASE, PANEL, useMenu } from "./useMenu";
 import { Icon } from "../icons";
 
@@ -50,7 +50,18 @@ const itemClass = (item: MenuItem) => `${item.accent ? ITEM_ACCENT : ITEM} ${ite
  * Teclado: setas ↑/↓, Home e End andam pelos itens; Esc fecha e devolve o foco ao botão; Tab sai e fecha.
  * Fecha também com clique fora e ao escolher um item.
  */
-export default function SiteMenu({ items, onSignOut, unread = 0 }: { items: MenuItem[]; onSignOut?: () => void; unread?: number }) {
+export default function SiteMenu({
+  items,
+  onSignOut,
+  unread = 0,
+  account,
+}: {
+  items: MenuItem[];
+  onSignOut?: () => void;
+  unread?: number;
+  /** com conta: o botão vira a pílula com a foto (ou as iniciais) e o ícone; sem conta, o círculo de sempre */
+  account?: { image: string | null; name: string | null } | null;
+}) {
   const { open, close, buttonProps, panelProps } = useMenu();
   const [leaving, setLeaving] = useState(false);
 
@@ -64,7 +75,17 @@ export default function SiteMenu({ items, onSignOut, unread = 0 }: { items: Menu
 
   return (
     <div className="relative">
-      <button {...buttonProps} aria-label={unread > 0 ? `Menu, ${unread} ${unread === 1 ? "notificação não lida" : "notificações não lidas"}` : "Menu"} className={`${HEADER_ICON_BTN} relative`}>
+      <button
+        {...buttonProps}
+        aria-label={unread > 0 ? `Menu, ${unread} ${unread === 1 ? "notificação não lida" : "notificações não lidas"}` : "Menu"}
+        className={`${account ? HEADER_ACCOUNT_BTN : HEADER_ICON_BTN} relative`}
+      >
+        {/* com conta: a foto (ou as iniciais em lime) à esquerda, só de enfeite; o nome do botão segue "Menu" */}
+        {account && (
+          <span aria-hidden="true" className="flex">
+            <ProfileAvatar image={account.image} name={account.name} size={36} className="text-xs" />
+          </span>
+        )}
         <Icon icon={faBars} className="text-base" />
         {/* notificações não lidas: bolinha lime com o número, no canto do botão */}
         {unread > 0 && (

@@ -92,7 +92,6 @@ export default function IncomingRequests({
     return (
       <section aria-label="Pedidos de amizade" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-3xl border-2 border-dashed border-lavender px-5 py-4">
         <p className="font-bold text-ink">Nenhum pedido novo</p>
-        <p className="text-sm text-muted">Quando alguém te adicionar, aparece aqui.</p>
       </section>
     );
 

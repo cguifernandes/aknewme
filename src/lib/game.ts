@@ -1,5 +1,5 @@
 import { ANIMES, type Anime, type Opening } from "@/data/animes";
-import { catalogFor, CATALOGS, type Catalogs } from "@/lib/catalog";
+import { CATALOG_V3_FROM, catalogFor, CATALOGS, type Catalog, type Catalogs } from "@/lib/catalog";
 import { levelOf, poolFor, type Level } from "@/lib/difficulty";
 import { sendPlayed } from "@/lib/metrics";
 import { track } from "@/lib/pixel";
@@ -88,7 +88,7 @@ function mulberry32(seed: number) {
 }
 
 /** Animes jogáveis no Modo Opening hoje em dia (banco inteiro, com pelo menos uma abertura com áudio). */
-export const OPENING_ANIMES = CATALOGS.v2.opening;
+export const OPENING_ANIMES = CATALOGS.v3.opening;
 
 /** Qual abertura do anime toca no Opening do dia; mesmo dia, mesma abertura (desafio igual para todos). */
 export function pickOpening(anime: Anime, day: number, cats?: Catalogs): Opening {
@@ -138,13 +138,68 @@ export const MODE_PATH: Record<GameMode, string> = { emoji: "/emoji", opening: "
  * Sorteia do catálogo do dia (src/lib/catalog.ts): anime novo no banco não muda dia que já começou.
  * `cats`: só para o teste (scripts/check-catalog.mjs) trocar o banco.
  */
-export function dailyAnimes(mode: GameMode, day: number, cats?: Catalogs): Anime[] {
+export function dailyAnimes(mode: GameMode, day: number, cats: Catalogs = CATALOGS): Anime[] {
+  return day < CATALOG_V3_FROM ? oldDraw(mode, day, cats) : windowed(mode, day, cats).animes;
+}
+
+/** Semente e quantos animes de cada modo (as mesmas de sempre) */
+const DRAW: Record<GameMode, { seed: (day: number) => number; count: number }> = {
+  emoji: { seed: (d) => d, count: 5 },
+  opening: { seed: (d) => d * 7 + 3, count: 1 },
+  pistas: { seed: (d) => d * 13 + 5, count: 1 },
+};
+const listOf = (mode: GameMode, c: Catalog) => (mode === "opening" ? c.opening : c.animes);
+
+/** O sorteio de antes do CATALOG_V3_FROM: sem olhar os dias anteriores (não muda nunca, R2) */
+function oldDraw(mode: GameMode, day: number, cats: Catalogs): Anime[] {
   const c = catalogFor(day, cats);
   const level = dayLevel(day);
-  const from = (list: Anime[]) => (level ? poolFor(level, list, c.members) : list);
-  if (mode === "emoji") return pickAnimes(day, 5, from(c.animes));
-  if (mode === "opening") return pickAnimes(day * 7 + 3, 1, from(c.opening));
-  return pickAnimes(day * 13 + 5, 1, from(c.animes));
+  const list = listOf(mode, c);
+  return pickAnimes(DRAW[mode].seed(day), DRAW[mode].count, level ? poolFor(level, list, c.members) : list);
+}
+
+/**
+ * Janela sem repetir, em dias corridos, pelo nível do dia, igual nos 3 modos (specs/catalogo/02-menos-repeticao.md, Fofinho):
+ * o dia N não sorteia anime que saiu nos N dias anteriores do mesmo modo, em qualquer nível.
+ */
+export const REPEAT_WINDOW: Record<Level, number> = { easy: 10, normal: 14, hard: 21 };
+/** Regra de segurança (decisão 4): fatia abaixo de 10 encolhe a janela do dia, um dia por vez, até sobrarem 5 */
+export const SLICE_SHRINK_BELOW = 10;
+export const SLICE_MIN = 5;
+/** O que o sorteio de um dia usou: os animes, a janela (depois de encolher, se encolheu) e a fatia que sobrou */
+export type DailyDraw = { animes: Anime[]; window: number; slice: number };
+
+/** Sorteios por banco e modo, dia a dia a partir do corte. Só cache: o resultado depende só do número do dia */
+const DRAWN = new WeakMap<Catalogs, Record<GameMode, DailyDraw[]>>();
+
+/**
+ * Sorteio com janela (do CATALOG_V3_FROM em diante). Cada dia depende dos dias anteriores, então calcula em sequência desde o
+ * corte e guarda (cache): servidor e navegador chegam ao mesmo resultado, sem estado entre acessos. Os dias antes do
+ * corte entram no histórico como foram sorteados (decisão 6).
+ */
+export function windowed(mode: GameMode, day: number, cats: Catalogs = CATALOGS): DailyDraw {
+  let byMode = DRAWN.get(cats);
+  if (!byMode) DRAWN.set(cats, (byMode = { emoji: [], opening: [], pistas: [] }));
+  const done = byMode[mode];
+  const titlesOn = (d: number) => (d < CATALOG_V3_FROM ? oldDraw(mode, d, cats) : done[d - CATALOG_V3_FROM].animes).map((a) => a.title);
+  for (let d = CATALOG_V3_FROM + done.length; d <= day; d++) {
+    const c = cats.v3;
+    const level = dayLevel(d)!;
+    const pool = poolFor(level, listOf(mode, c), c.members, 2 / 3);
+    const sliceOf = (w: number) => {
+      const recent = new Set(Array.from({ length: w }, (_, k) => titlesOn(d - 1 - k)).flat());
+      return pool.filter((a) => !recent.has(a.title));
+    };
+    let window = REPEAT_WINDOW[level];
+    let slice = sliceOf(window);
+    if (slice.length < SLICE_SHRINK_BELOW) {
+      while (window > 0 && slice.length < SLICE_MIN) slice = sliceOf(--window);
+      // ponytail: com o banco atual não acontece (a menor fatia é 13); se o banco encolher, avisa no log
+      if (slice.length < SLICE_MIN) console.warn(`aknewme: desafio #${d} (${mode}) sorteou sem janela: fatia de ${slice.length}`);
+    }
+    done.push({ animes: pickAnimes(DRAW[mode].seed(d), DRAW[mode].count, slice), window, slice: slice.length });
+  }
+  return done[day - CATALOG_V3_FROM];
 }
 
 /** Pistas de um anime, na ordem em que o Modo Pistas abre. */

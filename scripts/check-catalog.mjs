@@ -1,15 +1,16 @@
 // Congelamento do catálogo (specs/catalogo/01-novos-animes.md, "Problema técnico"). Uso: npm test
 // Dias que já começaram nunca mudam de anime: com 10 animes falsos a mais no banco (no meio das épocas, como entra
-// um anime de verdade), membros do MAL atualizados e uma abertura nova, todo dia de 1 até CATALOG_V2_FROM − 1 tem
-// que dar o mesmo sorteio (3 modos, música do Opening, resgate) e os mesmos posts do bot. Do corte em diante os
-// novos entram, e o bot não repete anime em 30 dias.
+// um anime de verdade), membros do MAL atualizados e uma abertura nova, todo dia de 1 até CATALOG_V3_FROM − 1 tem
+// que dar o mesmo sorteio (3 modos, música do Opening, resgate) e os mesmos posts do bot (v1 e v2 congelados). Do
+// último corte em diante os novos entram, e o bot não repete anime em 30 dias.
 import assert from "node:assert/strict";
 import { register } from "node:module";
 
 register("./ts-alias-hooks.mjs", import.meta.url);
 const { ANIMES } = await import("../src/data/animes/index.ts");
 const { CATALOGO_V1 } = await import("../src/data/animes/catalogo-v1.ts");
-const { buildCatalogs, CATALOG_V2_FROM } = await import("../src/lib/catalog.ts");
+const { CATALOGO_V2 } = await import("../src/data/animes/catalogo-v2.ts");
+const { buildCatalogs, CATALOG_V2_FROM, CATALOG_V3_FROM } = await import("../src/lib/catalog.ts");
 const { dailyAnimes, pickOpening, rescueChoices } = await import("../src/lib/game.ts");
 const { dailyPosts, dailyPicks } = await import("../src/lib/xposts.ts");
 
@@ -50,44 +51,51 @@ function draw(day, cats) {
   };
 }
 
-ok("catálogo congelado tem os 106 animes, sem repetir", () => {
+ok("catálogos congelados: v1 com 106 animes e v2 com 131, sem repetir", () => {
   assert.equal(CATALOGO_V1.length, 106);
   assert.equal(new Set(CATALOGO_V1.map(([t]) => t)).size, 106);
   assert.equal(real.v1.animes.length, 106);
+  assert.equal(CATALOGO_V2.length, 131);
+  assert.equal(new Set(CATALOGO_V2.map(([t]) => t)).size, 131);
+  assert.deepEqual(titles(test.v2.animes), titles(real.v2.animes), "o v2 não pega os animes novos");
 });
 
-ok(`dias 1 a ${CATALOG_V2_FROM - 1}: mesmo sorteio nos 3 modos com 10 animes a mais`, () => {
-  for (let d = 1; d < CATALOG_V2_FROM; d++) assert.deepEqual(draw(d, test), draw(d, real), `desafio #${d} mudou`);
+ok(`dias 1 a ${CATALOG_V3_FROM - 1}: mesmo sorteio nos 3 modos com 10 animes a mais`, () => {
+  for (let d = 1; d < CATALOG_V3_FROM; d++) assert.deepEqual(draw(d, test), draw(d, real), `desafio #${d} mudou`);
 });
 
-ok(`dias 1 a ${CATALOG_V2_FROM - 1}: mesmos posts do bot com 10 animes a mais`, () => {
-  for (let d = 1; d < CATALOG_V2_FROM; d++) assert.deepEqual(dailyPosts(d, test), dailyPosts(d, real), `posts do dia ${d} mudaram`);
+ok(`dias 1 a ${CATALOG_V3_FROM - 1}: mesmos posts do bot com 10 animes a mais`, () => {
+  for (let d = 1; d < CATALOG_V3_FROM; d++) assert.deepEqual(dailyPosts(d, test), dailyPosts(d, real), `posts do dia ${d} mudaram`);
 });
 
-ok("do corte em diante, os animes novos entram no sorteio", () => {
+ok("do último corte em diante, os animes novos entram no sorteio", () => {
   const fake = new Set(titles(FAKES));
   const seen = new Set();
-  for (let d = CATALOG_V2_FROM; d < CATALOG_V2_FROM + 365; d++) for (const m of MODES) for (const t of titles(dailyAnimes(m, d, test))) if (fake.has(t)) seen.add(t);
+  for (let d = CATALOG_V3_FROM; d < CATALOG_V3_FROM + 365; d++) for (const m of MODES) for (const t of titles(dailyAnimes(m, d, test))) if (fake.has(t)) seen.add(t);
   assert.equal(seen.size, FAKES.length, "algum anime novo nunca foi sorteado em 1 ano");
 });
 
 ok("bot: todos os novos saem logo depois do corte e nenhum anime se repete em 30 dias", () => {
   const last = new Map();
   const first = new Map();
-  // todos os que não estão no catálogo congelado: os 10 falsos e os animes novos de verdade
-  const fake = new Set(titles(test.v2.animes).filter((t) => !CATALOGO_V1.some(([v1]) => v1 === t)));
-  // metade entra na fila da manhã e metade na da tarde, um por dia (mais uns dias de folga para os que esperam spoiler)
-  const limit = CATALOG_V2_FROM + Math.ceil(fake.size / 2) + 5;
+  // os animes novos do v2 entram no CATALOG_V2_FROM; os do banco inteiro (lote 03 e os 10 falsos), no CATALOG_V3_FROM
+  const v2new = new Set(titles(test.v2.animes).filter((t) => !CATALOGO_V1.some(([v1]) => v1 === t)));
+  const fake = new Set(titles(test.v3.animes).filter((t) => !v2new.has(t) && !CATALOGO_V1.some(([v1]) => v1 === t)));
+  // metade entra na fila da manhã e metade na da tarde, um por dia (mais uns dias de folga para os que esperam spoiler).
+  // No corte do v3 os novos passam na frente: um do v2 que ainda não tinha saído espera também por eles.
+  const limit = (cut, size) => cut + Math.ceil(size / 2) + 5;
   // 188: 1º dia dos posts (START em src/lib/xposts.ts); antes dele o bot não postava
-  for (let d = Math.max(188, CATALOG_V2_FROM - 30); d < CATALOG_V2_FROM + 150; d++) {
+  for (let d = Math.max(188, CATALOG_V2_FROM - 30); d < CATALOG_V3_FROM + 150; d++) {
     for (const t of dailyPicks(d, test)) {
       if (last.has(t)) assert.ok(d - last.get(t) >= 30, `${t} saiu nos dias ${last.get(t)} e ${d}`);
       if (!first.has(t)) first.set(t, d);
       last.set(t, d);
-      if (d < CATALOG_V2_FROM) assert.ok(!fake.has(t), `${t} saiu antes do corte`);
+      if (d < CATALOG_V2_FROM) assert.ok(!v2new.has(t), `${t} saiu antes do corte do v2`);
+      if (d < CATALOG_V3_FROM) assert.ok(!fake.has(t), `${t} saiu antes do corte do v3`);
     }
   }
-  for (const t of fake) assert.ok(first.get(t) < limit, `${t} demorou para sair`);
+  for (const t of v2new) assert.ok(first.get(t) < limit(CATALOG_V2_FROM, v2new.size + fake.size), `${t} demorou para sair`);
+  for (const t of fake) assert.ok(first.get(t) < limit(CATALOG_V3_FROM, fake.size), `${t} demorou para sair`);
 });
 
 console.log(`check-catalog: ${n} testes ok`);

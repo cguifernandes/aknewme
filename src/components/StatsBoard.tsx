@@ -129,9 +129,6 @@ export default function StatsBoard({ mode }: { mode: GameMode }) {
     return (
       <div className="rounded-2xl bg-track px-6 py-8 text-center">
         <p className="font-display text-xl font-extrabold text-ink">Nada por aqui ainda</p>
-        <p className="mt-1 text-sm text-pretty text-muted">
-          Jogue o desafio de hoje do Modo {MODE_LABEL[mode]} para começar suas estatísticas.
-        </p>
         <Link
           href={MODE_PATH[mode]}
           className="mt-5 inline-block rounded-full bg-lime px-6 py-3 text-sm font-bold text-ink sweep-lime-deep active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape"

@@ -121,12 +121,9 @@ export default function LoginCard({ ready }: { ready: Record<Provider, boolean> 
       >
         <Logo light className="w-fit rounded leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-lime" />
         <div className="relative z-10">
-          <h1 id="hero-title" className={`mb-[18px] max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight max-[800px]:short:mb-3 max-[800px]:short:max-w-none max-[800px]:short:text-[28px] min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
+          <h1 id="hero-title" className={`max-w-[14ch] font-display text-[34px] leading-[1.02] font-extrabold tracking-tight max-[800px]:short:max-w-none max-[800px]:short:text-[28px] min-[801px]:text-[clamp(36px,4.4vw,56px)]`}>
             Jogue o desafio de anime de hoje.
           </h1>
-          <p className={`max-w-[40ch] text-base leading-normal text-on-grape max-[800px]:short:text-[15px] min-[801px]:text-lg`}>
-            Entre para adicionar amigos e desafiá-los.
-          </p>
         </div>
         {/* tela muito baixa, nos botões de entrar: os itens saem antes de a página rolar (spec 23, ajuste 2) */}
         <ol className={`relative z-10 grid gap-2.5 max-[800px]:short:gap-1.5 min-[801px]:mt-10 min-[801px]:gap-3.5 ${phase === "buttons" ? "max-[800px]:tiny:hidden" : ""}`}>

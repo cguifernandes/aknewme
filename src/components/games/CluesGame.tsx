@@ -229,7 +229,6 @@ export default function CluesGame() {
                       <span key={i} className={`h-2 flex-1 rounded-full transition-colors duration-300 ${i < stake ? "bg-lime" : "bg-white/15"}`} />
                     ))}
                   </div>
-                  <p className="relative mt-2 text-xs text-lavender">Cada pista que você abre tira 1 ponto.</p>
                 </>
               )}
             </div>

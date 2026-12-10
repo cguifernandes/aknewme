@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import LoginCard from "@/components/account/LoginCard";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Entrar", robots: { index: false } };
+export const metadata: Metadata = { ...metaFor("/login"), robots: { index: false } };
 
 /** Provedores com as variáveis do app OAuth definidas (sem elas, o botão aparece desativado). Só os nomes, nunca os valores. */
 function readyProviders() {

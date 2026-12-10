@@ -8,8 +8,9 @@ import { hasDb } from "@/lib/db";
 import { friendLists } from "@/lib/friends";
 import { dailyNumber } from "@/lib/game";
 import { userById } from "@/lib/users";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Amigos", robots: { index: false } };
+export const metadata: Metadata = { ...metaFor("/friends"), robots: { index: false } };
 // depende da sessão de quem abre: nunca gerar estática no build
 export const dynamic = "force-dynamic";
 

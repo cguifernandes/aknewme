@@ -21,7 +21,7 @@ export default function GameCard({
   label: string;
   badge: React.ReactNode;
   title: string;
-  description: string;
+  description?: string;
   cta: string;
   kana: string;
   thumb: React.ReactNode;
@@ -39,7 +39,7 @@ export default function GameCard({
         <CardKana text={kana} />
         <p className="flex min-h-4 items-center gap-1.5 text-[11px] font-bold tracking-wider text-lime uppercase">{badge}</p>
         <h3 className="mt-1 font-display text-2xl leading-tight font-extrabold tracking-tight text-white">{title}</h3>
-        <p className="mt-0.5 text-sm leading-snug text-lavender">{description}</p>
+        {description && <p className="mt-0.5 text-sm leading-snug text-lavender">{description}</p>}
         {/* "botão" visual — o clique é do card inteiro */}
         <span className="relative mt-3 inline-flex items-center overflow-hidden rounded-full bg-white px-5 py-2.5 text-sm font-bold text-ink transition duration-300 group-active:translate-y-0.5 group-active:duration-75">
           <span

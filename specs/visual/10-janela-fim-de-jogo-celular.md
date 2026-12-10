@@ -188,3 +188,4 @@ Medido a 375, com toque simulado (`ui-4aj`). Em cada janela, comparei a cor do t
 
 Aprovado pelo QA em 01/12/2026.
 - "Desafiar um amigo" (sem duelo ainda) volta ao lime (LIME_DARKEN); "Desafiar de novo" e "Desafiar" (depois de um duelo) ficam no roxo primário. Pedido do dono (01/12).
+- "Os animes de hoje" (EndAnimes, Emoji) no celular: 2 colunas; com 5 animes, 2 + 2 e o último na linha toda (col-span-2). A partir de sm, a grade de 6 colunas de antes. Pedido do dono (01/12).

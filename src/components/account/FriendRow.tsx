@@ -31,7 +31,7 @@ function friendInfo(f: FriendItem) {
     .join(" · ");
 }
 
-/** O placar à direita: "2 x 0" grande e a legenda ("Você lidera", "Você está atrás", "Empate"); sem duelos, só "Sem duelos" */
+/** O placar à direita: "2 x 0" grande; quem lidera só para o leitor de tela (spec visual/11, item 26); sem duelos, "Sem duelos" */
 function Score({ duels: d }: { duels: FriendItem["duels"] }) {
   const played = d.wins + d.losses + d.ties;
   const label = !played
@@ -49,7 +49,7 @@ function Score({ duels: d }: { duels: FriendItem["duels"] }) {
           {d.wins} x {d.losses}
         </span>
       )}
-      <span className="block text-[11px] font-bold text-grape">{label}</span>
+      <span className={played ? "sr-only" : "block text-[11px] font-bold text-grape"}>{label}</span>
     </p>
   );
 }

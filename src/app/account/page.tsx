@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import AccountPage from "@/components/account/AccountPage";
 import SiteHeader from "@/components/SiteHeader";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Sua conta", robots: { index: false } };
+export const metadata: Metadata = { ...metaFor("/account"), robots: { index: false } };
 
 export default function Page() {
   return (

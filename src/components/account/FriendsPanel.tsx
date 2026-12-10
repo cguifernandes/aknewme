@@ -33,7 +33,7 @@ import {
   type NotificationItem,
 } from "@/lib/notify";
 import { Alert, LINK, ProfileAvatar, Spinner } from "./ui";
-import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
+import { PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
 
 /** O que vem do servidor (na 1ª carga, pela página; depois, por /api/friends): só a página de cada lista (10) e os totais (paginação no banco, 14-duelos-na-conta-e-paginacao.md) */
 export type Lists = {
@@ -285,7 +285,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
   if (needHandle)
     return (
       <NeedHandle
-        text="Seus amigos te acham pelo usuário. Escolha o seu para adicionar amigos."
+        text="Seus amigos te acham pelo usuário."
         onReady={start}
       />
     );
@@ -302,9 +302,6 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
       <h1 className={PAGE_TITLE_TEXT}>
         Amigos
       </h1>
-      <p className={PAGE_LEAD}>
-        Seus amigos e um atalho para desafiar no desafio de hoje.
-      </p>
       {error && <Alert>{error}</Alert>}
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -373,7 +370,7 @@ export default function FriendsPanel({ initial }: { initial?: { me: Me; lists: L
 
           {/* sem amigos: o cartão roxo com os três passos (10-amigos.md, "Lista vazia") */}
           {lists.friendsTotal === 0 ? (
-            <EmptyFriends handle={me.handle} />
+            <EmptyFriends />
           ) : (
             <section aria-labelledby="friends-title">
               <h2

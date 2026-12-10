@@ -17,7 +17,7 @@ import {
   playedDays,
   type GameMode,
 } from "@/lib/game";
-import { X_FOLLOW_URL, X_HANDLE } from "@/lib/site";
+import { X_FOLLOW_URL } from "@/lib/site";
 import { navigateStart } from "@/components/NavProgress";
 import { PAGE_LEAD, PAGE_SECTION, PAGE_TITLE } from "@/components/pageHeader";
 
@@ -82,7 +82,7 @@ export default function ArchivePage() {
           Desafios anteriores
         </h1>
         <p className={PAGE_LEAD}>
-          Jogue os dias que você perdeu nas últimas duas semanas. Eles não contam nas estatísticas nem na sequência.
+          Eles não contam nas estatísticas nem na sequência.
         </p>
 
         {/* Em espera (lendo o localStorage: seguiu? o que já jogou?): a mesma grade da lista, vazia e pulsando de leve.
@@ -118,9 +118,6 @@ export default function ArchivePage() {
                 ? `${past} dias de desafios, nos três modos`
                 : "Todos os desafios, nos três modos"}
             </h2>
-            <p className="mt-2 text-[15px] text-lavender">
-              Siga @{X_HANDLE} no X para liberar todos.
-            </p>
             <a
               href={X_FOLLOW_URL}
               target="_blank"

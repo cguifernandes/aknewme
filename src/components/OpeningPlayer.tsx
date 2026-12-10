@@ -2,6 +2,7 @@
 
 import { faForwardStep, faPlay, faStop } from "@fortawesome/free-solid-svg-icons";
 import AnimeImage from "@/components/AnimeImage";
+import { Spinner } from "@/components/account/ui";
 import { Icon } from "@/components/icons";
 import VolumeControl from "@/components/VolumeControl";
 import type { Sound } from "@/lib/audio";
@@ -27,6 +28,8 @@ type Props = {
   nextDelta: number;
   sound: Sound;
   audioError: boolean;
+  /** tocando, mas o som ainda não chegou: o botão gira (O3) */
+  loading?: boolean;
   onToggle: () => void;
   onSkip: () => void;
   onSound: (s: Sound) => void;
@@ -45,6 +48,7 @@ export default function OpeningPlayer({
   nextDelta,
   sound,
   audioError,
+  loading = false,
   onToggle,
   onSkip,
   onSound,
@@ -104,10 +108,6 @@ export default function OpeningPlayer({
         ) : (
           <div className="min-w-0 flex-1">
             <span className="inline-block rounded-full bg-lime px-3 py-1 text-xs font-bold text-ink">Começa no refrão</span>
-            {/* no celular não cabe ao lado do disco: fica só a etiqueta */}
-            <p className="mt-2 text-sm leading-relaxed text-lavender max-sm:hidden">
-              O trecho sai da parte mais famosa da música, não dos primeiros segundos.
-            </p>
             <p className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
               {unlocked} {unlocked === 1 ? "segundo" : "segundos"}{" "}
               <span className="font-sans text-sm font-bold tracking-normal whitespace-nowrap text-lavender/70 sm:text-base">
@@ -139,10 +139,12 @@ export default function OpeningPlayer({
             <button
               type="button"
               onClick={onToggle}
-              aria-label={playing ? "Parar" : "Tocar trecho"}
+              aria-label={loading ? "Carregando, toque para parar" : playing ? "Parar" : "Tocar trecho"}
+              aria-busy={loading}
               className="flex size-14 items-center justify-center rounded-full bg-lime text-ink sweep-lime-deep active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <Icon icon={playing ? faStop : faPlay} className="text-[17px]" />
+              {/* carregando: gira no lugar do ícone, e o trecho só conta a partir do som */}
+              {loading ? <Spinner /> : <Icon icon={playing ? faStop : faPlay} className="text-[17px]" />}
             </button>
             {nextDelta > 0 && (
               <button

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree, Zen_Kaku_Gothic_New } from "next/font/google";
-import { pageMetadata, SITE_DESCRIPTION, SITE_NAME, SITE_URL, X_URL } from "@/lib/site";
+import { metaFor } from "@/lib/pageMeta";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, X_URL } from "@/lib/site";
 import VisitBeacon from "@/components/VisitBeacon";
 import MetaPixel from "@/components/MetaPixel";
 import SiteAnalytics from "@/components/SiteAnalytics";
@@ -35,11 +36,7 @@ const zenKaku = Zen_Kaku_Gothic_New({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
-  ...pageMetadata(
-    "aknewme — Quiz diário de anime: emojis, openings e pistas",
-    SITE_DESCRIPTION,
-    "/",
-  ),
+  ...metaFor("/"),
   category: "games",
   // Deixa o Google usar a prévia grande (imagem OG) e o trecho inteiro nos resultados e no Discover
   robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },

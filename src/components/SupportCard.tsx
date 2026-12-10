@@ -48,8 +48,7 @@ export default function SupportCard() {
             Faça uma doação
           </h2>
           <p className="mt-2 text-[15px] text-center leading-relaxed text-lavender">
-            Qualquer valor ajuda a pagar o servidor e a trazer mais animes e
-            aberturas. Sem cadastro e sem mensalidade.
+            Sem cadastro e sem mensalidade.
           </p>
 
           {PIX_KEY && (
@@ -95,7 +94,8 @@ export default function SupportCard() {
         </h2>
         <p className="mt-1 text-center text-sm leading-relaxed text-lavender">
           Comprando por estes links, o projeto pode receber uma pequena comissão
-          da loja, sem custo a mais para você.
+          da loja, sem custo a mais para você. Como associado da Amazon, o
+          projeto ganha com compras qualificadas.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <a

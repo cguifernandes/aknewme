@@ -1,5 +1,5 @@
 import type { Anime } from "@/data/animes";
-import { CATALOG_V2_FROM, CATALOGS, type Catalogs } from "@/lib/catalog";
+import { CATALOG_V2_FROM, CATALOG_V3_FROM, CATALOGS, type Catalogs } from "@/lib/catalog";
 import { dailyAnimes, pickAnimes, type GameMode } from "@/lib/game";
 import { SITE_URL } from "@/lib/site";
 
@@ -51,8 +51,9 @@ const NIGHT = [
 
 /** 1º dia dos posts: as filas abaixo começam aqui (mudar isso muda todos os posts já feitos). */
 const START = 188;
-/** Ordem em que os animes novos entram nas filas no dia de corte. */
+/** Ordem em que os animes novos entram nas filas em cada dia de corte. */
 const V2_SEED = 20261126;
+const V3_SEED = 20261210;
 
 type Queue = { pool: Anime[]; offset: number; next: number; waiting: Anime[] };
 /** As duas filas (manhã e tarde) num dia: a ordem em uso, a casa de cada anime no rodízio de formatos e as voltas. */
@@ -75,17 +76,17 @@ function take(q: Queue, inGame: Set<string>): Anime {
 }
 
 /**
- * Dia de corte (CATALOG_V2_FROM): os animes novos entram na frente das filas (metade na manhã, metade na tarde) e
+ * Dia de corte (CATALOG_V2_FROM, CATALOG_V3_FROM): os animes novos entram na frente das filas (metade na manhã, metade na tarde) e
  * depois cada fila segue de onde parou. O que já saiu só volta depois de uma volta inteira (a distância só aumenta),
  * e anime novo nunca saiu. Sem anime novo, a ordem continua exatamente a mesma.
  */
-function addNew(s: State, fresh: Anime[]): void {
+function addNew(s: State, fresh: Anime[], seed: number): void {
   const [a, b] = s.queues;
   const n = s.pool.length;
   const pa = (a.next + a.offset) % n;
   const gap = ((b.next + b.offset - pa) % n + n) % n;
   const turn = [...s.pool.slice(pa), ...s.pool.slice(0, pa)]; // começa no próximo da manhã
-  const order = pickAnimes(V2_SEED, Infinity, fresh);
+  const order = pickAnimes(seed, Infinity, fresh);
   const toA = order.filter((_, i) => i % 2 === 0);
   const toB = order.filter((_, i) => i % 2 === 1);
   for (const x of order) s.base.set(x, s.base.size);
@@ -110,7 +111,12 @@ function plan(day: number, cats: Catalogs): { picks: Pick[]; state: State } {
   for (let d = Math.min(START, day); d <= day; d++) {
     if (d === Math.max(CATALOG_V2_FROM, Math.min(START, day))) {
       const old = new Set(cats.v1.animes);
-      addNew(s, cats.v2.animes.filter((a) => !old.has(a)));
+      addNew(s, cats.v2.animes.filter((a) => !old.has(a)), V2_SEED);
+    }
+    // o lote novo (banco inteiro) entra só do corte do v3 em diante; sem anime novo, a fila fica igual
+    if (d === Math.max(CATALOG_V3_FROM, Math.min(START, day))) {
+      const old = new Set(cats.v2.animes);
+      addNew(s, cats.v3.animes.filter((a) => !old.has(a)), V3_SEED);
     }
     const inGame = inGameOn(d, cats);
     picks = s.queues.map((q, i) => {

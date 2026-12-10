@@ -23,7 +23,7 @@ export default function HandleStep({
   onLater,
 }: {
   me: Me;
-  /** passo 2 do login: mostra "Passo 2 de 2 · último" e o título "Escolha seu @" */
+  /** passo 2 do login: mostra "Passo 2 de 2" e o título "Escolha seu @" */
   step?: boolean;
   /** sugestão do servidor (nome da conta convertido + alternativas livres) */
   initial?: Suggestion | null;
@@ -55,7 +55,7 @@ export default function HandleStep({
           <p className="flex items-center gap-2 text-sm font-bold text-grape">
             <span className="h-1.5 w-7 rounded-full bg-grape" aria-hidden="true" />
             <span className="h-1.5 w-7 rounded-full bg-grape" aria-hidden="true" />
-            Passo 2 de 2 · último
+            Passo 2 de 2
           </p>
           <span className="max-sm:hidden">{later}</span>
         </div>
@@ -63,7 +63,6 @@ export default function HandleStep({
       <h2 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-ink">
         {step || !me.handle ? "Escolha seu usuário" : "Trocar seu usuário"}
       </h2>
-      <p className="mt-2 text-base text-muted">É por ele que seus amigos te acham e te desafiam.</p>
 
       <label htmlFor="handle" className="sr-only">
         Seu usuário

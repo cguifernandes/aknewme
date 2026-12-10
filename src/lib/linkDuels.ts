@@ -51,11 +51,11 @@ export async function saveLinkDuel(me: string, d: {
   return saved.length ? "saved" : "exists";
 }
 
-/** Um duelo como a janela "Duelos" usa: o seu placar e o de um rival (com conta, `account` = id dele). */
+/** Um duelo como a janela "Duelos" usa: o seu placar e o de um rival (com conta, `account` = id dele e `image` = a foto atual). */
 export type LinkDuelItem = {
   duelId: string; mode: GameMode; day: number; t: number; role: LinkRole;
   me: { tiles: string[]; won: boolean };
-  rival: { nick: string; tiles: string[]; won: boolean; account: string | null; player: string | null };
+  rival: { nick: string; tiles: string[]; won: boolean; account: string | null; player: string | null; image: string | null };
 };
 /** Duelo que você mandou e ainda está esperando (os rivais sem conta vêm do Redis, na rota). */
 export type OpenChallenge = { duelId: string; mode: GameMode; day: number; t: number; me: { tiles: string[]; won: boolean }; skip: string[] };
@@ -63,7 +63,7 @@ export type OpenChallenge = { duelId: string; mode: GameMode; day: number; t: nu
 type Row = {
   duel_id: string; mode: GameMode; day: number; role: LinkRole; result: Result; finished_at: string;
   rival_nick: string | null; rival_result: { won: boolean; tiles: string[] } | null; player: string | null;
-  o_user: string | null; o_nick: string | null; o_result: Result | null; o_player: string | null; o_at: string | null;
+  o_user: string | null; o_nick: string | null; o_result: Result | null; o_player: string | null; o_at: string | null; o_image: string | null;
 };
 
 /**
@@ -73,10 +73,11 @@ type Row = {
 export async function listLinkDuels(me: string, today: number): Promise<{ items: LinkDuelItem[]; open: OpenChallenge[] }> {
   const list = await rows<Row>(
     `SELECT m.duel_id, m.mode, m.day, m.role, m.result, m.finished_at, m.rival_nick, m.rival_result, m.player,
-            o.user_id AS o_user, o.nick AS o_nick, o.result AS o_result, o.player AS o_player, o.finished_at AS o_at
+            o.user_id AS o_user, o.nick AS o_nick, o.result AS o_result, o.player AS o_player, o.finished_at AS o_at, u.image AS o_image
      FROM link_duels m
      LEFT JOIN link_duels o ON o.duel_id = m.duel_id AND o.user_id <> m.user_id
        AND ((m.role = 'challenger' AND o.role = 'responder') OR (m.role = 'responder' AND o.role = 'challenger'))
+     LEFT JOIN users u ON u.id = o.user_id
      WHERE m.user_id = $1 AND m.day > $2
      ORDER BY m.day DESC, m.finished_at DESC, o.finished_at DESC`,
     [me, today - KEEP_DAYS],
@@ -89,15 +90,15 @@ export async function listLinkDuels(me: string, today: number): Promise<{ items:
       const o = open.get(r.duel_id) ?? { duelId: r.duel_id, mode: r.mode, day: r.day, t: Date.parse(r.finished_at), me: mine, skip: r.player ? [r.player] : [] };
       if (r.o_user && r.o_result) {
         if (r.o_player) o.skip.push(r.o_player);
-        items.push({ duelId: r.duel_id, mode: r.mode, day: r.day, t: Date.parse(r.o_at!), role: r.role, me: mine, rival: { nick: r.o_nick!, tiles: r.o_result.tiles, won: r.o_result.won, account: r.o_user, player: r.o_player } });
+        items.push({ duelId: r.duel_id, mode: r.mode, day: r.day, t: Date.parse(r.o_at!), role: r.role, me: mine, rival: { nick: r.o_nick!, tiles: r.o_result.tiles, won: r.o_result.won, account: r.o_user, player: r.o_player, image: r.o_image } });
       }
       open.set(r.duel_id, o);
     } else {
       // quem desafiou: a partida dele (conferida) se tem conta; senão, como veio no link
       const rival = r.o_user && r.o_result
-        ? { nick: r.o_nick!, tiles: r.o_result.tiles, won: r.o_result.won, account: r.o_user, player: r.o_player }
+        ? { nick: r.o_nick!, tiles: r.o_result.tiles, won: r.o_result.won, account: r.o_user, player: r.o_player, image: r.o_image }
         : r.rival_nick && r.rival_result
-          ? { nick: r.rival_nick, tiles: r.rival_result.tiles, won: r.rival_result.won, account: null, player: null }
+          ? { nick: r.rival_nick, tiles: r.rival_result.tiles, won: r.rival_result.won, account: null, player: null, image: null }
           : null;
       if (rival) items.push({ duelId: r.duel_id, mode: r.mode, day: r.day, t: Date.parse(r.finished_at), role: r.role, me: mine, rival });
     }

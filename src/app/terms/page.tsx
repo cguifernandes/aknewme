@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { A, ContactLink, H2, LegalPage, P } from "@/components/legal/Legal";
-import { pageMetadata } from "@/lib/site";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata = pageMetadata("Termos de uso", "As regras para usar o aknewme, o quiz diário de anime, com ou sem conta.", "/terms");
+export const metadata = metaFor("/terms");
 
 /** Termos de uso. Texto para revisão do dono (não é parecer jurídico). */
 export default function TermsPage() {

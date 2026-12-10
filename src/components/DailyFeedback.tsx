@@ -9,10 +9,10 @@ export type Level = "easy" | "ok" | "hard";
 type Saved = { day: number; level?: Level; like?: boolean };
 
 // `on` = escolhido. Classes inteiras: o Tailwind não monta nome de classe em pedaços.
-const LEVELS: { id: Level; label: string; hint: string; on: string }[] = [
-  { id: "easy", label: "Fácil demais", hint: "Resolvi rápido", on: "border-lime bg-lime" },
-  { id: "ok", label: "Na medida", hint: "Desafio equilibrado", on: "border-lavender bg-lavender" },
-  { id: "hard", label: "Difícil demais", hint: "Exigiu demais", on: "border-blush bg-blush" },
+const LEVELS: { id: Level; label: string; on: string }[] = [
+  { id: "easy", label: "Fácil demais", on: "border-lime bg-lime" },
+  { id: "ok", label: "Na medida", on: "border-lavender bg-lavender" },
+  { id: "hard", label: "Difícil demais", on: "border-blush bg-blush" },
 ];
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape";
 const key = (mode: GameMode) => `aknewme.feedback.${mode}`;
@@ -72,7 +72,6 @@ export default function DailyFeedback({ mode }: { mode: GameMode }) {
               }`}
             >
               <span className="block text-sm font-bold whitespace-nowrap text-ink">{l.label}</span>
-              <span className={`block text-xs whitespace-nowrap sm:text-[11px] ${chosen ? "text-ink" : "text-muted"}`}>{l.hint}</span>
             </button>
           );
         })}

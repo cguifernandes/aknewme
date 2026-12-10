@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { A, ContactLink, H2, LegalPage, P } from "@/components/legal/Legal";
-import { pageMetadata } from "@/lib/site";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata = pageMetadata(
-  "Política de privacidade",
-  "O que o aknewme guarda quando você entra com Google ou Discord, por quê, e como excluir sua conta.",
-  "/privacy",
-);
+export const metadata = metaFor("/privacy");
 
 /** Política de privacidade (specs/login-duelo/03-seguranca.md, T16). */
 export default function PrivacyPage() {

@@ -72,7 +72,7 @@ export const GET = safe(async (req: Request) => {
           continue;
         }
         if (!a.tiles || typeof a.won !== "boolean" || (a.player && o.skip.includes(a.player))) continue;
-        items.push({ duelId: o.duelId, mode: o.mode, day: o.day, t: a.t, role: "challenger", me: o.me, rival: { nick: a.nick, tiles: a.tiles, won: a.won, account: null, player: a.player ?? null } } satisfies LinkDuelItem);
+        items.push({ duelId: o.duelId, mode: o.mode, day: o.day, t: a.t, role: "challenger", me: o.me, rival: { nick: a.nick, tiles: a.tiles, won: a.won, account: null, player: a.player ?? null, image: null } } satisfies LinkDuelItem);
       }
     }
   }

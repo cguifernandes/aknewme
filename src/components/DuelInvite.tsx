@@ -14,7 +14,6 @@ export default function DuelInvite() {
       <h2 id="duels-title" className="pr-10 font-display text-3xl font-extrabold text-ink">
         Chamar pro duelo
       </h2>
-      <p className="mt-1 text-sm text-muted">Escolha o modo de hoje, mande o link e o placar aparece aqui quando ele jogar.</p>
       <ChallengeModes className="mt-5" />
     </div>
   );

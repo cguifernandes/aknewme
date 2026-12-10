@@ -74,7 +74,7 @@ export async function saveGameToAccount(mode: GameMode, day: number) {
 type Item = {
   mode: GameMode; day: number; t: number;
   me: { tiles: string[]; won: boolean };
-  rival: { nick: string; tiles: string[]; won: boolean; account: string | null; player: string | null };
+  rival: { nick: string; tiles: string[]; won: boolean; account: string | null; player: string | null; image: string | null };
 };
 
 /** Busca adiantada (hover/foco no "Ver placar"): a janela usa a mesma resposta se ela tiver menos de 15 s */
@@ -95,14 +95,15 @@ export async function accountRivals(): Promise<Rival[] | null> {
 
 async function loadRivals(): Promise<Rival[] | null> {
   const res = await api<{ items: Item[] }>("/api/link-duels");
-  if (!res.ok) return null;
+  // 200 sem a lista (ex.: página de login de um wi-fi) também é falha
+  if (!res.ok || !res.data?.items) return null;
   const by = new Map<string, Rival>();
   for (const it of res.data.items) {
     // rival com conta: pela conta (o mesmo em qualquer aparelho); sem conta: apelido + código do navegador dele
     const key = it.rival.account ? `u:${it.rival.account}` : `${it.rival.nick}|${it.rival.player ?? ""}`;
     const theirs = { day: it.day, nick: it.rival.nick, tiles: it.rival.tiles, won: it.rival.won };
     const d: DuelRecord = { nick: it.rival.nick, mode: it.mode, day: it.day, outcome: outcome(it.mode, it.me, theirs), t: it.t, me: it.me.tiles, mw: it.me.won, them: it.rival.tiles, tw: it.rival.won };
-    const r = by.get(key) ?? { key, nick: it.rival.nick, wins: 0, losses: 0, ties: 0, duels: [] };
+    const r = by.get(key) ?? { key, nick: it.rival.nick, image: it.rival.image, wins: 0, losses: 0, ties: 0, duels: [] };
     if (d.outcome === "win") r.wins++;
     else if (d.outcome === "lose") r.losses++;
     else r.ties++;

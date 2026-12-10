@@ -28,7 +28,7 @@ import {
   shareText,
   type DailyResult,
 } from "@/lib/game";
-import { playOpening, type Playback, type Sound } from "@/lib/audio";
+import { playOpening, prepareOpening, type OpeningTrack, type Playback, type Sound } from "@/lib/audio";
 import { LEVEL_TAG } from "@/lib/difficulty";
 import { recordMove } from "@/lib/moves";
 import { RESCUE_SCORE } from "@/lib/stats";
@@ -60,6 +60,8 @@ export default function OpeningGame() {
   const [opening, setOpening] = useState<Opening | null>(null); // qual das aberturas do anime toca
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [playing, setPlaying] = useState(false);
+  /** apertou o play e o som ainda não começou (rede lenta): o botão mostra que está carregando (O3) */
+  const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<DailyResult | null>(null);
   const { shot, hold, celebrate } = useWinCelebration(); // só no acerto na hora; resultado restaurado não dispara
@@ -70,6 +72,8 @@ export default function OpeningGame() {
   /** Mostrando as 4 alternativas agora (dá para voltar ao palpite) */
   const [rescueOpen, setRescueOpen] = useState(false);
   const playbackRef = useRef<Playback | null>(null);
+  /** a abertura do dia, baixada ao abrir a página e reusada em todas as tentativas (specs/visual/12, O1 e O2) */
+  const trackRef = useRef<OpeningTrack | null>(null);
 
   useEffect(() => {
     setSound(loadSound());
@@ -91,6 +95,18 @@ export default function OpeningGame() {
     return () => playbackRef.current?.stop();
   }, []);
 
+  // Baixa a abertura do dia já ao abrir (só ela: a mesma que o play tocaria, O5), sem tocar. Com o jogo encerrado, nada
+  const audioSrc = result ? null : opening?.audioSrc;
+  useEffect(() => {
+    if (!audioSrc) return;
+    const track = prepareOpening(audioSrc);
+    trackRef.current = track;
+    return () => {
+      track.dispose();
+      if (trackRef.current === track) trackRef.current = null;
+    };
+  }, [audioSrc]);
+
   // Salva a cada tentativa (ou ao trocar pelo resgate)
   useEffect(() => {
     if (anime && !result && (attempts.length || rescue)) saveProgress("opening", { attempts, rescue });
@@ -103,6 +119,7 @@ export default function OpeningGame() {
       playbackRef.current.stop();
       playbackRef.current = null;
       setPlaying(false);
+      setLoading(false);
       setElapsed(0);
     };
     const onVisibility = () => document.hidden && stop();
@@ -156,6 +173,7 @@ export default function OpeningGame() {
     playbackRef.current?.stop();
     playbackRef.current = null;
     setPlaying(false);
+    setLoading(false);
   }
 
   function changeSound(next: Sound) {
@@ -174,13 +192,17 @@ export default function OpeningGame() {
     }
     const done = () => {
       setPlaying(false);
+      setLoading(false);
       setElapsed(0);
       playbackRef.current = null;
     };
     setAudioError(false);
     setPlaying(true);
+    setLoading(true);
+    // pickOpening só sorteia aberturas com áudio; sem o pré-carregamento (não deveria acontecer), baixa agora
+    trackRef.current ??= prepareOpening(opening!.audioSrc!);
     playbackRef.current = playOpening(
-      opening!.audioSrc!, // pickOpening só sorteia aberturas com áudio
+      trackRef.current,
       unlocked,
       sound,
       (e) => setElapsed(e),
@@ -190,6 +212,7 @@ export default function OpeningGame() {
         setAudioError(true);
       },
       opening!.start ?? 0, // prévia que abre em silêncio: as etapas contam a partir do som
+      () => setLoading(false),
     );
   }
 
@@ -265,6 +288,7 @@ export default function OpeningGame() {
             opening={opening}
             over={over}
             playing={playing}
+            loading={loading}
             elapsed={elapsed}
             unlocked={unlocked}
             stages={STAGES}

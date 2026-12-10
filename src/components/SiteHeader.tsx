@@ -56,8 +56,9 @@ export default function SiteHeader() {
     // no celular o botão "Duelos" não cabe no cabeçalho: ele vem para o Menu
     ...(home ? [{ label: "Duelos", onSelect: () => duels.current?.open(), className: "sm:hidden" }] : []),
     { label: "Como jogar", onSelect: () => howTo.current?.open() },
-    // com conta, as estatísticas ficam na janela Meu perfil; "Desafios anteriores" saiu do Menu (está no card da home e
-    // no fim de jogo): 09-menu-perfil.md, "Estatísticas no perfil e menu mais curto"
+    // "Desafios anteriores" volta ao Menu, para todos, e sai da home (specs/visual/14-home-mais-jogos.md, H1 e H2)
+    { label: "Desafios anteriores", href: "/archive" },
+    // com conta, as estatísticas ficam na janela Meu perfil: 09-menu-perfil.md, "Estatísticas no perfil e menu mais curto"
     ...(signedIn ? [] : [{ label: "Estatísticas", onSelect: () => stats.current?.open() }]),
     DIVIDER,
     { label: "Apoiar o projeto", href: "/support", onSelect: () => trackClick("support:menu") },
@@ -72,7 +73,13 @@ export default function SiteHeader() {
         {home && <StreakBadge />}
         {/* a janela Duelos em todas as páginas ("Ver placar" abre nela sem navegar); o botão só na home */}
         <DuelsDialog ref={duels} className="max-sm:hidden" button={home} />
-        <SiteMenu items={items} onSignOut={signedIn ? leave : undefined} unread={signedIn ? unread : 0} />
+        <SiteMenu
+          items={items}
+          onSignOut={signedIn ? leave : undefined}
+          unread={signedIn ? unread : 0}
+          // a conta em cache no navegador (sem esperar o /api/me): a pílula com a foto aparece sem piscar
+          account={signedIn && me ? { image: me.image, name: me.name ?? (me.handle ? `@${me.handle}` : null) } : null}
+        />
       </div>
       <HowToPlay ref={howTo} />
       {!signedIn && <StatsDialog ref={stats} />}

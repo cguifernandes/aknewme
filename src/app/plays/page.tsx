@@ -17,6 +17,10 @@ import { dailyPosts } from "@/lib/xposts";
 import { EPOCH_UTC, dailyNumber, type GameMode } from "@/lib/game";
 import { MODES, PANEL, date, num, pct, total, visits, type Counts } from "@/lib/plays";
 import { PAGE_BADGE, PAGE_SECTION, PAGE_TITLE_TEXT } from "@/components/pageHeader";
+import { metaFor } from "@/lib/pageMeta";
+
+// painel interno: fora da busca, como Entrar, Conta e Amigos
+export const metadata = { ...metaFor("/plays"), robots: { index: false } };
 
 const DAYS = 30;
 

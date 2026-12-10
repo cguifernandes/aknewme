@@ -1,8 +1,10 @@
 import Link from "next/link";
 import ErrorScreen, { ERROR_BTN } from "@/components/ErrorScreen";
 import { MODE_LABEL, MODE_PATH, type GameMode } from "@/lib/game";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata = { title: "Página não encontrada" };
+// robots null: tira o "index, follow" do layout; fica só o "noindex" que o Next põe na 404
+export const metadata = { ...metaFor("/404", null), robots: null };
 
 /** 404 de qualquer rota que não existe (o Next já marca como noindex). */
 export default function NotFound() {

@@ -76,7 +76,7 @@ Só o que temos de dado no servidor:
 - **Com conta:** o card "Seu jogo" da janela Meu perfil vira **"Estatísticas"**, com o mesmo conteúdo e design do diálogo de Estatísticas de hoje (`StatsBoard`, abas por modo: sequência, números, distribuição, último mês, jogos recentes). Reusar o componente, sem duplicar. O item "Estatísticas" sai do menu para quem está logado.
 - **Sem conta:** nada muda; "Estatísticas" continua no menu, abrindo o diálogo de hoje.
 - O card "Conta" continua ao lado (ou embaixo, se o espaço pedir); "Notificações" continua.
-- **"Desafios anteriores" sai do menu** (com e sem conta). Continua acessível pelo card da home ("Mais jogos") e pelo link do fim de jogo.
+- **"Desafios anteriores" sai do menu** (com e sem conta). Continua acessível pelo card da home ("Mais jogos") e pelo link do fim de jogo. **Trocado pela spec visual/14** (08/12): volta ao menu para todos, depois de "Como jogar", e o card sai da home.
 
 **Feito (27/11):** `StatsTabs.tsx` (título + abas + `StatsBoard`) é usado pelo diálogo `StatsDialog` (sem conta) e pelo cartão "Estatísticas" da janela Meu perfil (com conta), na largura toda; "Conta" ficou embaixo. `GameCard.tsx` e `lib/profileStats.ts` saíram. Conferido no navegador (build de produção, conta de teste no branch teste-login, apagada no fim) em 1280 e 375: menu sem conta = Entrar, [Duelos no celular], Como jogar, Estatísticas, Apoiar o projeto, Seguir no X; menu com conta sem "Estatísticas" e sem "Desafios anteriores"; cartão do perfil com as 3 abas e o mesmo conteúdo do diálogo, troca de aba por clique e seta, sem rolagem lateral; card do arquivo segue na home. `tsc`, `npm test`, `check:data` e build passam.
 
@@ -304,3 +304,34 @@ Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), br
 - **M5:** `tsc`, `npm test`, `check:data` e o build passam.
 
 Aprovada pelo QA em 28/11/2026.
+- **Botão do Menu com conta (01/12, pedido do dono):**
+  - **Visual:** pílula de 44 px (`HEADER_ACCOUNT_BTN` em `header/buttons.ts`), `bg-paper`, `border-2 border-lavender`, `pl-1 pr-3`. À esquerda, a foto (`ProfileAvatar` de 36 px; sem foto, as iniciais no círculo lime), com `aria-hidden`. À direita, o `faBars` em ink.
+  - **Estados:** hover e menu aberto com a borda `grape` (e fundo `track` no hover); foco com o contorno grape do projeto. A bolinha de não lidas segue no canto.
+  - **Leitor de tela e conta:** o `aria-label` continua "Menu" (com as não lidas). A conta vem do cache do navegador (`useAccount`), sem piscar.
+  - **Sem conta:** o círculo roxo de sempre.
+  - **Largura a 375 px, por conta:** logo ~130 + sequência 36 + pílula ~82 + espaços ≈ 262 px de 327: cabe.
+  - `npx tsc --noEmit` sem erros; `npm test` passa. Sem navegador.
+
+### QA do botão de conta no cabeçalho (01/12)
+Testado na regressão final, sem prints: build de produção (cópia na 3100), 375 e 1280, em /, /clues e /friends (`ui-hdr`).
+
+**✓ Passou**
+- Com conta, o botão é uma pílula branca de 86×44 px com borda lavanda de 2 px, as iniciais no círculo de 36 px e o ícone de menu.
+- Cabe numa linha ao lado do logo e da sequência, sem rolagem lateral.
+- A bolinha de não lida aparece ("1", e o `aria-label` diz "Menu, 1 notificação não lida").
+- Teclado: Tab chega ao botão, com anel de foco; Enter abre; Esc fecha e o foco volta ao botão. O clique abre e fecha.
+- Sem conta, o botão é o de antes (40 px, grape).
+
+**✗ Falha: o botão pisca ao carregar, com conta.** Acontece em todas as páginas, a 375 e a 1280.
+- Reproduzir: com conta, abrir /. Nos primeiros 18–36 ms, o botão é o de quem não tem conta (40×40, grape). Depois ele vira a pílula de 86×44, e o fundo passa de grape para branco em cerca de 200 ms.
+- Causa provável: o servidor desenha o botão sem conta, e só no navegador ele troca para o de conta. O `transition-colors duration-200` do `HEADER_ACCOUNT_BTN` (`header/buttons.ts:15`) ainda anima o fundo de grape para branco.
+- Sugestão: tirar o `transition-colors` (ou ligá-lo só depois de montar) e reservar o espaço da pílula enquanto a conta não chega.
+
+~~Não aprovado: 1 item (piscar ao carregar).~~ Corrigido: veja o reteste abaixo.
+
+#### Reteste do piscar (01/12)
+Sem o `transition-colors`, medido quadro a quadro (requestAnimationFrame), com conta, em / e /friends, a 375 e a 1280, com 3 cargas em cada (12 ao todo; `ui-hdr2`).
+- **Fade de roxo para branco:** sumiu nas 12 cargas. A pílula já aparece branca.
+- **Troca do botão sem conta para a pílula** (a página chega sem conta e o navegador troca): durou 15–35 ms em 11 cargas, 1 a 2 quadros. A primeira carga a 1280, em /, durou 45 ms.
+
+Aprovado pelo QA em 01/12/2026. A troca curta que sobra vem do desenho sem conta feito no servidor.

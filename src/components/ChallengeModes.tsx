@@ -9,14 +9,12 @@ import {
   getDailyResult,
   MODE_LABEL,
   MODE_PATH,
-  OPENING_STAGES,
   playDay,
   type DailyResult,
   type GameMode,
 } from "@/lib/game";
-import { RESCUE_SCORE } from "@/lib/stats";
 import { cardView, type Invite } from "@/lib/duelCard";
-import FriendChallengeButton, { CARD_FOCUS, CARD_FOOT, CARD_MAIN } from "./account/FriendChallengeButton";
+import FriendChallengeButton, { CARD_FOCUS, CARD_MAIN } from "./account/FriendChallengeButton";
 import Skeleton from "./Skeleton";
 import { LIME_DARKEN } from "./buttons";
 import ChallengeButton from "./ChallengeButton";
@@ -29,14 +27,6 @@ const MODES = Object.keys(MODE_LABEL) as GameMode[];
 /** Partida salva na conta, como o GET /api/duel-challenges devolve em `mine` */
 type ServerGame = { mode: GameMode; won: boolean; score: number | null; tiles: string[] };
 
-/** Linha de estado do cartão pelo resultado do modo (spec 19, seção 2); o convite, quando há, vem antes (FriendChallengeButton) */
-export function resultLine(mode: GameMode, r: Pick<DailyResult, "won" | "score" | "grid">): string {
-  if (mode === "emoji") return DUEL_TEXT.stateEmoji(r.score ?? 0); // Emoji não tem derrota: sempre os pontos
-  if (!r.won || r.score == null) return DUEL_TEXT.stateLost;
-  if (mode === "opening") return r.score === RESCUE_SCORE ? DUEL_TEXT.stateRescue : DUEL_TEXT.stateOpening(OPENING_STAGES[r.score - 1]);
-  return DUEL_TEXT.stateClues(splitGrid(r.grid, r.won).tried);
-}
-
 /** Com convite esperando, de quanto em quanto confere se o amigo aceitou */
 const POLL_MS = 4000;
 const FOCUS =
@@ -48,8 +38,8 @@ const FOCUS =
  * modo não jogado mostra "Jogue agora" (lime) e leva para jogar; o desafio sai no fim do jogo. Usado na janela de Desafiar da tela de Amigos
  * (ChallengeDialog) e no "Chamar pro duelo" da janela Duelos (DuelInvite).
  * Com `friend` (a janela "Duelo de hoje" de um amigo da lista), os cartões são grape, lado a lado a partir de md
- * (specs/login-duelo/19-cartoes-do-duelo.md): nome grande, linha de estado (resultLine/convite), botão de 48 px e
- * "Copiar link" ou "o duelo libera depois" embaixo, com o kana da ModeCard no canto. O modo jogado manda o duelo como
+ * (specs/login-duelo/19-cartoes-do-duelo.md): nome grande, botão de 48 px e
+ * "Copiar link" embaixo (sem linha de estado: spec visual/11), com o kana da ModeCard no canto. O modo jogado manda o duelo como
  * notificação (FriendChallengeButton, 15-desafio-por-notificacao.md); sem amigo, a lista de sempre, copiando o link.
  */
 export default function ChallengeModes({
@@ -201,7 +191,7 @@ export default function ChallengeModes({
           const r: DailyResult | null | undefined = done[m] ?? (saved && { day: playDay(), won: saved.won, score: saved.score, grid: saved.tiles.join("") });
           const tiles = r ? splitGrid(r.grid, r.won).tiles : [];
           const nameId = `${uid}-${m}-name`;
-          const stateId = `${uid}-${m}-state`;
+          const errorId = `${uid}-${m}-error`;
           const playId = `${uid}-${m}-play`;
           const hasGame = !!r && tiles.length > 0;
           const invite = sent?.find((s) => s.mode === m);
@@ -211,25 +201,20 @@ export default function ChallengeModes({
             <li key={m} className="flex">
               <section
                 aria-labelledby={nameId}
-                aria-describedby={stateId}
-                className="relative isolate flex w-full flex-col overflow-hidden rounded-3xl bg-grape p-4 text-white shadow-pop"
+                // overflow-clip, não hidden: o cartão não vira área de rolagem, então nenhum foco o rola por dentro
+                // (QA 01/12: "Enviar duelo" → o título cortado 8 px). O kanji fica numa camada do tamanho do cartão.
+                className="relative isolate flex w-full flex-col overflow-clip rounded-3xl bg-grape p-4 text-white shadow-pop"
               >
-                <CardKana text={KANA[m]} />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-clip rounded-3xl">
+                  <CardKana text={KANA[m]} />
+                </span>
                 <h3 id={nameId} className="font-display text-2xl leading-tight font-extrabold text-white">
                   {MODE_LABEL[m]}
                 </h3>
                 {view === "loading" ? (
-                  // o estado ainda não chegou: a linha, o botão e o link no lugar, sem "Enviar duelo" falso
-                  <div role="status" aria-label="Carregando" className="flex flex-1 flex-col">
-                    <span id={stateId} className="mt-1 flex min-h-[2lh] items-start text-sm">
-                      <Skeleton className="mt-1 h-3.5 w-3/4 opacity-30" />
-                    </span>
-                    <div className="mt-auto pt-4">
-                      <Skeleton className="h-12 opacity-30" />
-                      <span className={CARD_FOOT}>
-                        <Skeleton className="h-3.5 w-24 opacity-30" />
-                      </span>
-                    </div>
+                  // o estado ainda não chegou: só o botão, no lugar dele, sem "Enviar duelo" falso nem linha de baixo (M6)
+                  <div role="status" aria-label="Carregando" className="pt-4">
+                    <Skeleton className="h-12 opacity-30" />
                   </div>
                 ) : view === "duel" ? (
                   <FriendChallengeButton
@@ -239,8 +224,7 @@ export default function ChallengeModes({
                     won={!!r?.won}
                     hasGame={hasGame}
                     invite={invite}
-                    stateId={stateId}
-                    resultLine={r ? resultLine(m, r) : DUEL_TEXT.stateNotPlayed}
+                    errorId={errorId}
                     onPending={(sec) => setWaitUntil(Date.now() + sec * 1000)}
                     onCancelled={() => {
                       // o convite saiu: sem jogo aqui, o cartão volta a "não jogou aqui" (e o foco vai para o "Jogue agora")
@@ -251,20 +235,18 @@ export default function ChallengeModes({
                   />
                 ) : (
                   <>
-                    <p id={stateId} className="mt-1 min-h-[2lh] text-sm text-lavender">
-                      {DUEL_TEXT.stateNotPlayed}
-                    </p>
-                    <div className="mt-auto pt-4">
+                    {/* logo abaixo do nome, como nos cartões jogados: o botão fica na mesma altura nos 3 (M6) */}
+                    <div className="pt-4">
                       <Link
                         id={playId}
                         href={MODE_PATH[m]}
                         // não jogado: o lime que escurece (LIME_DARKEN); o duelo sai depois de jogar
                         aria-label={DUEL_TEXT.playNowMode(MODE_LABEL[m])}
-                        className={`${CARD_MAIN} grid-flow-col gap-2 ${LIME_DARKEN} ${CARD_FOCUS}`}
+                        // justify-center: sem ele, as 2 colunas da grade esticam no cartão largo (celular) e a seta vai para o canto
+                        className={`${CARD_MAIN} grid-flow-col justify-center gap-2 ${LIME_DARKEN} ${CARD_FOCUS}`}
                       >
                         Jogue agora <Icon icon={faArrowRight} className="text-xs" />
                       </Link>
-                      <p className={`${CARD_FOOT} text-lavender`}>{DUEL_TEXT.unlocksLater}</p>
                     </div>
                   </>
                 )}

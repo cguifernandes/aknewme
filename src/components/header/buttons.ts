@@ -8,5 +8,12 @@ const BASE = `flex h-10 shrink-0 items-center justify-center gap-2 rounded-full 
 
 /** Duelos: pílula escura com texto. */
 export const HEADER_BTN = `${BASE} px-4 bg-grape text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink`;
+/**
+ * Menu com conta (login-duelo/09-menu-perfil.md, 01/12): pílula branca de 44 px com borda lavanda, a foto à esquerda e o
+ * ícone em ink à direita. Hover: a borda escurece para grape e o fundo vira track (sem sweep: a foto fica por cima).
+ * Sem transition: ao carregar, o botão nasce sem conta e vira esta pílula; com transição, o roxo "desbotava" para o
+ * branco em 200 ms (o QA viu piscar, 01/12).
+ */
+export const HEADER_ACCOUNT_BTN = `flex h-11 shrink-0 items-center gap-2.5 rounded-full border-2 border-lavender bg-paper pr-3 pl-1 text-ink hover:border-grape hover:bg-track active:translate-y-0.5 aria-expanded:border-grape ${FOCUS}`;
 /** Menu: o mesmo botão escuro, só com o ícone (círculo de 40 px). */
 export const HEADER_ICON_BTN = `${BASE} size-10 bg-grape text-white sweep-lime not-disabled:hover:text-ink not-disabled:focus-visible:text-ink`;

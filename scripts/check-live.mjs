@@ -1,7 +1,7 @@
 // O que já está no ar não pode mudar (specs/catalogo/01-novos-animes.md). Uso: npm test
-// 1. Compara, para todo dia de 1 até CATALOG_V2_FROM − 1 (e até hoje, se hoje já passou do corte), o sorteio do código local com o do código no ar (o HEAD do
+// 1. Compara, para todo dia de 1 até CATALOG_V3_FROM − 1 (e até hoje, se hoje já passou do corte), o sorteio do código local com o do código no ar (o HEAD do
 //    git): os 3 modos, a música do Opening e os posts do bot do X (horário, tipo, resposta, animes e imagem; a redação
-//    dos textos pode mudar de propósito). Pega um corte (CATALOG_V2_FROM) num dia que já
+//    dos textos pode mudar de propósito). Pega um corte (CATALOG_V3_FROM) num dia que já
 //    começou no ar, como o #203 em 28/11. Sem git (ou fora do repositório), avisa e pula.
 // 2. dailyNumber() no servidor conta a meia-noite de Brasília qualquer que seja o fuso da máquina (Vercel em UTC, o
 //    dev do dono em Brasília): às 00:11 de 28/11 em Brasília é o #203.
@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 process.env.TZ = "America/Sao_Paulo"; // como o dev do dono (o teste do dailyNumber precisa de um fuso que não seja UTC)
 register("./ts-alias-hooks.mjs", import.meta.url);
 const root = fileURLToPath(new URL("..", import.meta.url));
-const { CATALOG_V2_FROM } = await import("../src/lib/catalog.ts");
+const { CATALOG_V3_FROM } = await import("../src/lib/catalog.ts");
 const game = await import("../src/lib/game.ts");
 const { dailyPosts } = await import("../src/lib/xposts.ts");
 
@@ -76,18 +76,21 @@ register("./ts-alias-hooks.mjs", import.meta.url);
 const game = await import("../src/lib/game.ts");
 const { dailyPosts } = await import("../src/lib/xposts.ts");
 const last = Number(process.argv[2]);
+// o OpeningGame antigo passava a semente (dia × 31 + 11); desde 18318bb (01/12) passa o dia e o pickOpening faz a conta
+const { readFileSync } = await import("node:fs");
+const OLD_SEED = readFileSync(new URL("../src/components/games/OpeningGame.tsx", import.meta.url), "utf8").includes("n * 31 + 11");
 const out = [];
 for (let d = 1; d <= last; d++) {
   const pick = (m) => game.dailyAnimes(m, d).map((a) => a.title);
   const op = game.dailyAnimes("opening", d)[0];
-  out.push({ emoji: pick("emoji"), opening: pick("opening"), pistas: pick("pistas"), song: game.pickOpening(op, d * 31 + 11).name, posts: dailyPosts(d).map((p) => ({ slot: p.slot, kind: p.kind, answer: p.answer ?? null, keep: p.keep ?? null, image: p.image ?? null })) });
+  out.push({ emoji: pick("emoji"), opening: pick("opening"), pistas: pick("pistas"), song: game.pickOpening(op, OLD_SEED ? d * 31 + 11 : d).name, posts: dailyPosts(d).map((p) => ({ slot: p.slot, kind: p.kind, answer: p.answer ?? null, keep: p.keep ?? null, image: p.image ?? null })) });
 }
 process.stdout.write(JSON.stringify(out));
 `,
   );
   // até o dia anterior ao corte E até hoje: um corte num dia que já começou no ar (ex.: 203 com o #203 rodando) muda hoje
   const today = game.dailyNumber();
-  const last = Math.max(CATALOG_V2_FROM - 1, today);
+  const last = Math.max(CATALOG_V3_FROM - 1, today);
   // no ar, pickOpening recebe a semente (dia × 31 + 11, como o OpeningGame); no local, o dia
   const live = JSON.parse(
     execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", job, String(last)], { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }),
@@ -101,7 +104,7 @@ process.stdout.write(JSON.stringify(out));
         // o que define o post de cada dia (horário, tipo, resposta, animes, imagem); a redação pode mudar de propósito
         posts: dailyPosts(d).map((p) => ({ slot: p.slot, kind: p.kind, answer: p.answer ?? null, keep: p.keep ?? null, image: p.image ?? null })),
       };
-      assert.deepEqual(local, live[d - 1], `desafio #${d} mudou em relação ao que está no ar (corte CATALOG_V2_FROM = ${CATALOG_V2_FROM}, hoje #${today}): o corte tem de ser um dia que ainda não começou`);
+      assert.deepEqual(local, live[d - 1], `desafio #${d} mudou em relação ao que está no ar (corte CATALOG_V3_FROM = ${CATALOG_V3_FROM}, hoje #${today}): o corte tem de ser um dia que ainda não começou`);
     }
   });
 }

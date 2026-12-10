@@ -1,6 +1,5 @@
 {
   "crons": [
-    { "path": "/api/xbot?slot=manha", "schedule": "0 15 * * *" },
-    { "path": "/api/xbot?slot=noite", "schedule": "0 23 * * *" }
+    { "path": "/api/xbot?slot=manha", "schedule": "0 15 * * 1,3,5" }
   ]
 }

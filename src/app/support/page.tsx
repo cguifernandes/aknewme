@@ -2,14 +2,11 @@ import SiteHeader from "@/components/SiteHeader";
 import SupportCard from "@/components/SupportCard";
 import Watermark from "@/components/Watermark";
 import { LINK } from "@/components/account/ui";
-import { pageMetadata, X_HANDLE, X_URL } from "@/lib/site";
+import { X_HANDLE, X_URL } from "@/lib/site";
 import { PAGE_BADGE, PAGE_LEAD, PAGE_TITLE } from "@/components/pageHeader";
+import { metaFor } from "@/lib/pageMeta";
 
-export const metadata = pageMetadata(
-  "Apoie o projeto",
-  "Ajude a manter o quiz diário de anime no ar: faça uma doação no Buy Me a Coffee ou compre na Amazon e no Mercado Livre pelos nossos links.",
-  "/support",
-);
+export const metadata = metaFor("/support");
 
 export default function SupportPage() {
   return (
@@ -43,12 +40,7 @@ export default function SupportPage() {
             </a>{" "}
             e poste seu resultado do dia.
           </p>
-          {/* aviso de afiliado (exigido pela Amazon) */}
-          <p className="max-w-3xl text-center text-xs leading-relaxed text-muted">
-            Links de afiliado: comprando por eles você paga o mesmo preço e o
-            projeto pode receber uma pequena comissão da loja. Como associado da
-            Amazon, o projeto ganha com compras qualificadas.
-          </p>
+          {/* o aviso de afiliado (exigido pela Amazon) fica uma vez só, ao lado das lojas (SupportCard) */}
         </div>
 
         <SupportCard />

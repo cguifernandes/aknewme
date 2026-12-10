@@ -5,13 +5,14 @@
 export const CHALLENGE_VERB = "Desafiar";
 
 export const DUEL_TEXT = {
+  /** janela "Duelos", com conta, quando a lista não carrega (spec 14) */
+  loadFailed: "Não deu para carregar seus duelos. Confira sua conexão e tente de novo.",
+  retry: "Tentar de novo",
   /** botão na linha do amigo (/friends) */
   listButton: "Duelar",
   /** título visível da janela (sem o nome do amigo: ele fica só no aria-label, dialogLabel) */
   dialogTitle: "Duelo de hoje",
   dialogLabel: (name: string) => `Duelar com ${name}`,
-  /** bloco "Como funciona" da janela (spec 18) */
-  howToTitle: "Como funciona",
   howTo: [
     "Jogue o modo antes: o duelo usa o seu resultado de hoje.",
     "Enviar duelo avisa seu amigo, que tem até meia-noite para jogar o mesmo desafio e superar você.",
@@ -34,21 +35,8 @@ export const DUEL_TEXT = {
   sentModeLabel: (mode: string) => `Duelo enviado no ${mode}`,
   acceptedModeLabel: (mode: string) => `Duelo aceito no ${mode}`,
   seeScoreModeLabel: (mode: string) => `Ver placar do ${mode}`,
-  /** linha de estado do cartão (spec 19, seção 2): convite primeiro, depois o resultado */
-  stateSent: "Esperando seu amigo jogar",
-  stateAccepted: "Aceitou · jogando",
-  stateAnswered: "Amigo terminou",
-  stateNotPlayed: "Ainda não jogou hoje",
-  stateLost: "Não foi dessa vez",
-  stateEmoji: (points: number) => `Você fez ${points}/5`,
-  stateOpening: (seconds: number) => `Você acertou em ${seconds}s`,
-  stateRescue: "Você acertou com resgate",
-  stateClues: (n: number) => `Você acertou com ${n} ${n === 1 ? "pista" : "pistas"}`,
-  /** embaixo do "Jogue agora": o duelo só sai depois de jogar */
-  unlocksLater: "o duelo libera depois",
   copyLink: "Copiar link",
   /** quem mandou cancela o convite que ainda espera (spec 20, UI) */
-  cancelButton: "Cancelar convite",
   cancelMode: (mode: string) => `Cancelar convite no ${mode}`,
   cancelling: "Cancelando",
   cancelled: "Convite cancelado. Você pode enviar de novo.",
@@ -67,8 +55,8 @@ export const DUEL_TEXT = {
   /** linha de quem desafiou: um modo ("no Emoji #202") ou vários ("em 2 modos") */
   challengedOne: (who: string, mode: string, day: number) => `${who} te desafiou no ${mode} #${day}`,
   challengedMany: (who: string, n: number) => `${who} te desafiou em ${n} modos`,
-  /** embaixo do nome de quem desafiou: o convite vale até a meia-noite */
-  challengedHint: "o placar aparece depois que você jogar · até meia-noite",
+  /** embaixo do nome de quem desafiou: o convite vale até a meia-noite (31) */
+  challengedHint: "até meia-noite",
   /** botão lime de cada modo no cartão ("Jogar Opening #202") */
   playMode: (mode: string, day: number) => `Jogar ${mode} #${day}`,
   invited: (who: string, mode: string, day: number) => `${who} quer duelar com você no ${mode} #${day}.`,
@@ -78,7 +66,7 @@ export const DUEL_TEXT = {
   closed: (who: string, mode: string) => `${who} desafiou você no ${mode}. Sua partida de hoje já conta: veja o placar.`,
   /** sem conta, a partida não vai para a conta (spec 22, U1) [suposição] */
   noAccountEnd: "Sem conta, esta partida fica só neste navegador e não é salva na conta. Entrar depois não traz para a conta.",
-  noAccountDuels: "Placar de cada rival. Sem conta, partidas e duelos ficam só neste navegador.",
+  noAccountDuels: "Sem conta, partidas e duelos ficam só neste navegador.",
   noAccountLogin: "Partidas jogadas sem conta não entram na conta, nem depois de entrar.",
   /** partida antiga, sem as jogadas guardadas: o duelo não vai para a conta */
   unverified: "Este resultado não pôde ser conferido e fica só neste aparelho.",

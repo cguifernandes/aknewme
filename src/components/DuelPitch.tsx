@@ -6,13 +6,15 @@ import type { DuelAnswer, FinishedAnswer } from "@/lib/duelAnswers";
 import { summarize } from "@/lib/endcard";
 import { dailyNumber, MODE_LABEL, type GameMode } from "@/lib/game";
 import DuelHelp from "./DuelHelp";
-import { MODAL_DESC, MODAL_TITLE } from "./modalText";
+import { MODAL_TITLE } from "./modalText";
 import { dotBg } from "./ResultTiles";
 
 const SAID: Record<Outcome, string> = { win: "Você venceu", lose: "Você perdeu", tie: "Empate" };
 /** Cor do avatar de cada adversário na lista da semana (em rodízio). */
 const TONES = ["bg-sun", "bg-blush", "bg-lavender"];
 const CHIP = "rounded-full px-2.5 py-1 text-[10px] font-bold";
+/** As 3 primeiras letras do nome (conta emoji e acento como uma letra só) */
+const first3 = (nick: string) => Array.from(nick.trim()).slice(0, 3).join("");
 const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
 
 /**
@@ -78,9 +80,6 @@ export default function DuelPitch({
             ? `${waiting.nick} está jogando o seu desafio.`
             : ""}
       </p>
-      <p className={MODAL_DESC}>
-        Seu amigo joga o mesmo #{day} sem ver as suas jogadas. No fim, os dois placares aparecem lado a lado.
-      </p>
 
       {/* a chave muda quando a tela aparece: as animações de entrada recomeçam */}
       <div key={active ? "on" : "off"} className={`mt-4 overflow-hidden rounded-2xl bg-grape text-white max-sm:mt-3 ${active ? "animate-pop" : ""}`}>
@@ -123,8 +122,10 @@ export default function DuelPitch({
                 <span aria-hidden="true" className={`${face} bg-lime text-ink ring-4 ring-white/25`}>
                   {initials(friend.nick)}
                 </span>
-                <p className="mt-1.5 max-w-full truncate text-xs font-semibold text-lavender">
-                  {friend.nick}
+                <p className="mt-1.5 max-w-full truncate text-xs font-semibold text-lavender" title={friend.nick}>
+                  {/* no celular só as 3 primeiras letras ("Gui"): o nome inteiro encostava no VS (dono, 01/12) */}
+                  <span className="sm:hidden">{first3(friend.nick)}</span>
+                  <span className="max-sm:hidden">{friend.nick}</span>
                   {done.length > 1 && ` +${done.length - 1}`}
                 </p>
                 <p className="font-display text-2xl leading-tight font-extrabold">
@@ -145,11 +146,20 @@ export default function DuelPitch({
                   <span className="group-hover:animate-hop-once">?</span>
                 </span>
                 <p className="mt-1.5 max-w-full truncate text-xs font-semibold text-lavender">
-                {waiting ? `${waiting.nick}${live.length > 1 ? ` +${live.length - 1}` : ""}` : "Seu amigo"}
+                {waiting ? (
+                  <>
+                    <span className="sm:hidden">{first3(waiting.nick)}</span>
+                    <span className="max-sm:hidden">{waiting.nick}</span>
+                    {live.length > 1 ? ` +${live.length - 1}` : ""}
+                  </>
+                ) : (
+                  "Seu amigo"
+                )}
               </p>
                 {/* abriu o convite ou está jogando: "jogando…" no lugar do placar escondido */}
                 {waiting ? (
-                  <p className="flex items-center gap-1.5 py-1 font-display text-lg leading-tight font-extrabold text-lime">
+                  // no celular menor (text-sm): no text-lg a bolinha encostava no VS do meio (QA, 01/12)
+                  <p className="flex items-center gap-1.5 py-1 font-display text-lg leading-tight font-extrabold text-lime max-sm:text-sm">
                     <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-lime" />
                     Jogando…
                   </p>

@@ -296,9 +296,8 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className={`${CARD} flex flex-col`}>
+            <div className={`${CARD} flex flex-col gap-2`}>
               <p className={CARD_TITLE}>Segue no X</p>
-              <p className="mt-1 mb-2 text-xs text-muted">Enigma novo todo dia e o desafio do dia no @{X_HANDLE}.</p>
               <a
                 href={X_FOLLOW_URL}
                 target="_blank"
@@ -306,14 +305,13 @@ export default function EndCard({ mode, won, answer, detail, share, grid, score,
                 onClick={follow}
                 className={`${PURPLE} mt-auto min-h-11 w-full px-3 py-2.5 text-sm whitespace-nowrap sm:min-h-0`}
               >
-                {/* no celular a coluna é estreita: texto curto numa linha só (o @ já está no texto de cima) */}
+                {/* no celular a coluna é estreita: texto curto numa linha só */}
                 <span className="sm:hidden">Seguir no X</span>
                 <span className="max-sm:hidden">Seguir @{X_HANDLE}</span>
               </a>
             </div>
-            <div className={`${CARD} flex flex-col`}>
+            <div className={`${CARD} flex flex-col gap-2`}>
               <p className={CARD_TITLE}>Apoie o aknewme</p>
-              <p className="mt-1 mb-2 text-xs text-muted">Qualquer valor ajuda a pagar o servidor e a trazer mais animes.</p>
               <Link href="/support" onClick={() => trackClick("support:end")} className={`${PURPLE} mt-auto min-h-11 w-full px-3 py-2.5 text-sm whitespace-nowrap sm:min-h-0`}>
                 <span className="sm:hidden">Apoiar</span>
                 <span className="max-sm:hidden">Apoiar o projeto</span>

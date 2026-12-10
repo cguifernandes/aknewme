@@ -51,7 +51,7 @@ const MOVES: Record<
   emoji: {
     title: "As rodadas",
     text: (n) =>
-      `O placar já está aí. Cada "?" esconde como foi uma rodada de ${n}: de primeira, depois de errar ou pulada. No empate, ganha quem acertou mais de primeira.`,
+      `O placar já está aí. Cada "?" esconde como foi uma rodada de ${n}: de primeira, depois de errar ou pulada.`,
   },
   opening: {
     title: "As tentativas",
@@ -177,11 +177,8 @@ export default function DuelIntro() {
     scrollTo(0, 0);
   }
 
-  const steps = [
-    ["Você joga o mesmo desafio", SAME[mode]],
-    ["Sem espiar", `As jogadas de ${c.nick} só aparecem quando você terminar.`],
-    ["Lado a lado", "No fim, vocês veem quem venceu. Aí é só pedir revanche."],
-  ];
+  // "Sem espiar" e "Lado a lado" só com o título (spec visual/11)
+  const steps: [string, string?][] = [["Você joga o mesmo desafio", SAME[mode]], ["Sem espiar"], ["Lado a lado"]];
 
   return (
     <div className="mx-auto max-w-7xl px-6 pb-12 md:px-10">
@@ -313,9 +310,9 @@ export default function DuelIntro() {
                 >
                   {i + 1}
                 </span>
-                <div>
+                <div className={text ? "" : "self-center"}>
                   <p className="font-bold text-ink">{title}</p>
-                  <p className="text-sm text-muted">{text}</p>
+                  {text && <p className="text-sm text-muted">{text}</p>}
                 </div>
               </li>
             ))}

@@ -47,6 +47,8 @@ import { sendPlayed } from "@/lib/metrics";
 import { track } from "@/lib/pixel";
 import { shareOrCopy } from "@/lib/share";
 import { PAGE_BADGE, PAGE_TITLE_TEXT } from "@/components/pageHeader";
+// AB15 (specs/tamanho/08): "Últimas jogadas" é um componente só, o mesmo da linha de baixo do Tamanho
+import RecentTiles from "@/components/RecentTiles";
 
 /** Último dia em que este navegador começou uma partida (conta "pessoas" no painel /plays). */
 const DAY_KEY = "aknewme.hl.day";
@@ -407,20 +409,7 @@ export default function HigherLowerGame() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 max-md:mt-7 max-md:flex-col max-md:justify-center max-sm:mt-6">
           {/* sem jogadas ainda, a linha vazia (24 px + o espaço) some no celular: os créditos ficam no espaço padrão */}
           <div className="flex min-h-6 flex-wrap items-center gap-2 max-md:justify-center max-md:gap-1.5 max-sm:empty:hidden">
-            {recent.length > 0 && (
-              <>
-                <span className="mr-1 text-sm font-bold whitespace-nowrap text-ink max-md:text-xs">Últimas jogadas</span>
-                {recent.map((ok, i) => (
-                  <span
-                    key={plays - recent.length + i}
-                    aria-label={ok ? "Acertou" : "Errou"}
-                    className={`flex size-6 animate-pop items-center justify-center rounded-md text-xs text-ink max-md:size-5 max-md:text-[10px] ${ok ? "bg-lime" : "bg-blush"}`}
-                  >
-                    <Icon icon={ok ? faCheck : faXmark} />
-                  </span>
-                ))}
-              </>
-            )}
+            <RecentTiles results={recent} first={plays - recent.length} />
           </div>
           <p className="text-sm text-muted max-md:text-center max-md:text-xs">
             Dados:{" "}

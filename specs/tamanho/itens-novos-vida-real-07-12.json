@@ -1,0 +1,112 @@
+{
+  "versao": 1,
+  "data": "2026-12-07",
+  "unidade": "metros",
+  "observacao": "Lote de vida real, separado de itens.json (que não foi alterado). Mesma regra de medida e de confiança do itens.json. Entram 8 de 11 pedidos, todos com fonte aberta que eu abri. Não entraram: urso-polar (a fonte dá 1,30 a 1,60 m na altura do ombro, sem os 3 m em pé), braquiossauro (não achei altura de 12 m na fonte aberta) e casa de dois andares (sem fonte). O Farol da Barra tem 22 m, não 30 m; a fonte é um guia de viagem, não a Marinha.",
+  "itens": [
+    {
+      "id": "tam-150",
+      "nome": "Gato doméstico",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "bichos",
+      "metros": 0.24,
+      "fonte": "https://en.wikipedia.org/wiki/Cat",
+      "confianca": "enciclopédia (faixa 23 a 25 cm; ponto médio, cálculo nosso)",
+      "silhueta": "alto",
+      "nota": "Altura do gato adulto comum, na faixa de 23 a 25 cm da Wikipédia em inglês. Ponto médio: 24 cm.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-151",
+      "nome": "Avestruz",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "bichos",
+      "metros": 2.75,
+      "fonte": "https://www.britannica.com/animal/ostrich",
+      "confianca": "enciclopédia (Britannica)",
+      "silhueta": "alto",
+      "nota": "Macho adulto, até 2,75 m, pescoço incluído (Britannica). As fêmeas são menores.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-152",
+      "nome": "Tiranossauro Sue (esqueleto do Field Museum)",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "bichos",
+      "metros": 3.96,
+      "fonte": "https://www.fieldmuseum.org/blog/sue-t-rex",
+      "confianca": "museu (Field Museum)",
+      "silhueta": "criatura",
+      "nota": "Altura no quadril: 13 pés, cerca de 3,96 m, no blog do Field Museum. Não é a altura da cabeça, que fica mais alta. A postura da montagem muda entre versões.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-153",
+      "nome": "Ônibus de dois andares (AEC Routemaster)",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "veículos",
+      "metros": 4.38,
+      "fonte": "https://www.wikiwand.com/en/AEC_Routemaster",
+      "confianca": "enciclopédia (infobox, lida via Wikiwand)",
+      "silhueta": "largo",
+      "nota": "Ônibus clássico de Londres. Altura de 14 pés 4½ polegadas (4,38 m) na infobox da Wikipédia em inglês.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-154",
+      "nome": "Farol da Barra (Salvador)",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "prédio",
+      "metros": 22,
+      "fonte": "https://guia.melhoresdestinos.com.br/farol-da-barra-16-122-l.html",
+      "confianca": "via terceiros (guia de viagem)",
+      "silhueta": "alto",
+      "nota": "Torre atual com 22 m, segundo o guia. Não achei fonte oficial aberta (Marinha ou IPHAN); o farol de 30 m pedido não foi achado com fonte.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-155",
+      "nome": "Foguete Saturn V",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "veículos",
+      "metros": 111,
+      "fonte": "https://en.wikipedia.org/wiki/Saturn_V",
+      "confianca": "enciclopédia (infobox)",
+      "silhueta": "alto",
+      "nota": "Altura total de 111 m (363 pés) na infobox da Wikipédia em inglês. A página da NASA dava erro ao abrir.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-156",
+      "nome": "Grande Pirâmide de Gizé",
+      "artigo": "a",
+      "serie": "Mundo real",
+      "categoria": "monumento",
+      "metros": 138.5,
+      "fonte": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza",
+      "confianca": "enciclopédia (infobox)",
+      "silhueta": "prédio",
+      "nota": "Altura atual, 138,5 m, na infobox. A altura original era 146,6 m.",
+      "medida": "altura"
+    },
+    {
+      "id": "tam-157",
+      "nome": "Airbus A380",
+      "artigo": "o",
+      "serie": "Mundo real",
+      "categoria": "veículos",
+      "metros": 24.09,
+      "fonte": "https://en.wikipedia.org/wiki/Airbus_A380",
+      "confianca": "enciclopédia (infobox)",
+      "silhueta": "largo",
+      "nota": "Altura total de 24,09 m (79 pés) na infobox. O comprimento é 73 m, segundo a Airbus.",
+      "medida": "altura"
+    }
+  ]
+}

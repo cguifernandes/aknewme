@@ -89,3 +89,66 @@ Testado pelo bot de QA: build de produção (cópia em `next start` na 3100), br
 - `tsc`, `npm test`, `check:data` e o build passam.
 
 Aprovada pelo QA em 28/11/2026.
+
+## Foto do rival na janela "Duelos" (dono, 03/12)
+
+Estado: **aprovado pelo QA (03/12)**.
+
+Problema: logado, o rival com conta e foto aparece só com as iniciais, na lista da esquerda e no topo do placar. Causa: o `GET /api/link-duels` não devolve a foto, e a janela só desenha as iniciais.
+
+- Rival **com conta e foto**: a foto do provedor (`users.image`, a atual, lida na hora) nos dois lugares, redonda, no mesmo tamanho de hoje (36 px na lista, 48 px no topo), com `referrerPolicy="no-referrer"` e `alt=""`.
+- Rival **sem conta, sem foto ou com foto que não carrega**: as iniciais coloridas de hoje, sem mudança.
+- A bolinha lime de "duelo novo" continua inteira por cima da foto (não pode ser cortada pelo círculo).
+- Na resposta da API entra só a URL da foto do rival; nada de e-mail ou outro dado novo. Sem migração.
+- Sem conta, a janela continua igual.
+
+Critérios:
+
+- F1. Rival com conta e foto: a foto aparece na lista e no topo do placar, em 1280 e 375.
+- F2. Rival com conta sem foto, rival sem conta e foto quebrada (URL que dá erro): iniciais, sem ícone de imagem quebrada.
+- F3. A bolinha de "novo" aparece inteira sobre a foto; trocar de rival troca a foto certa.
+- F4. `GET /api/link-duels` só acrescenta a foto do rival e continua com 401 sem conta.
+
+Feito (Dev, 03/12): F1 a F4 no código; `tsc` e `npm test` passam. Não conferido no navegador nem com a API no ar.
+
+QA (03/12): **Aprovada pelo QA em 03/12/2026.** Build de produção numa cópia, 1280 e 375, com contas de teste num Postgres local com as migrações do projeto (nem o Neon nem os `.env*` foram usados). F1 a F4 passaram: rival que desafiou e que respondeu; com foto, sem foto, sem conta (Redis e link) e com foto quebrada (404 e falha de rede). Também passaram bolinha, troca de rival, carregando, sem rede, sem rival e sem conta.
+Não testado: foto de uma conta real do Google ou do Discord e o rival "gui" no branch `teste-login` (precisa da chave do banco, que está no `.env`).
+Fora desta mudança (já era assim): sem rede, quem tem duelos lê "Você ainda não tem duelos".
+
+## Janela "Duelos" quando não carrega (dono, 03/12)
+
+Estado: **aprovado pelo QA (03/12)**.
+
+Problema: logado, se o `GET /api/link-duels` falha, a janela diz "Você ainda não tem duelos" mesmo para quem tem (`accountRivals()` devolve `null` e a lista fica vazia).
+
+- Falhou (sem rede, erro do servidor ou 429): no lugar da lista, "Não deu para carregar seus duelos. Confira sua conexão e tente de novo." com `role="alert"`, em texto legível sobre o roxo, e o botão "Tentar de novo" embaixo, no estilo do "Desafiar um amigo" (que não aparece neste estado).
+- "Tentar de novo" mostra o Skeleton e busca outra vez. Deu certo: a lista normal. Falhou: o aviso volta, e o foco do teclado não se perde.
+- "Você ainda não tem duelos…" só aparece quando a busca deu certo e veio vazia.
+- Aberta já num rival ("Ver placar") e falhou: o mesmo aviso na esquerda; depois do "Tentar de novo" com sucesso, abre esse rival. O lado direito fica como hoje.
+- 401 (sessão acabou): segue como hoje, sem este aviso.
+- Sem conta, nada muda.
+
+Critérios:
+
+- E1. Logado, com duelos e sem rede (e também com 500 e 429): aparece o aviso com "Tentar de novo", nunca "Você ainda não tem duelos", em 1280 e 375, sem rolagem lateral.
+- E2. Com a rede de volta, "Tentar de novo" mostra o Skeleton e depois a lista; se falhar de novo, o aviso volta e o botão continua acessível pelo teclado.
+- E3. Conta sem duelos e com rede: o texto de vazio de hoje.
+- E4. Fechar e reabrir depois da falha busca de novo; aberta num rival, o "Tentar de novo" leva a ele.
+- E5. Sem conta e 401: como hoje.
+
+Feito (Dev, 03/12): E1 a E5 no código; `tsc` e `npm test` passam. Não conferido no navegador.
+
+### QA: janela que não carrega (03/12)
+
+Cópia em outra porta, build de produção, Postgres e Redis locais, contas `qa_` apagadas no fim; 1280 e 375. `tsc`, `npm test` e `npm run build` passam.
+
+- E1 ✓ sem rede (pedido derrubado e rede desligada), 500, 503, 429 e 200 sem a lista (sem JSON, `{}`, `null`, `items: null`): aviso e "Tentar de novo", nunca o texto de vazio, sem rolagem lateral.
+- E2 ✓ Skeleton, sucesso e falha repetida; Enter e Espaço: o foco volta ao botão se falhar, com contorno branco, e o Tab segue na coluna se der certo.
+- E3 ✓ conta sem duelos: o texto de vazio; depois de uma falha, o "Tentar de novo" também chega nele.
+- E4 ✓ fechar e reabrir busca de novo; busca antiga que chega tarde não troca a lista nem o aviso; "Ver placar" e `/?duelos=` abrem o rival certo depois da falha; busca adiantada que falhou abre com o aviso e o botão busca outra vez.
+- E5 ✓ sem conta (duelo local e resposta do Redis no placar) e 401, ao abrir e no "Tentar de novo".
+- Regressão ✓ F1 a F3 (51 de 51).
+- Observação, baixa, não barra: um 200 com `items` que não é lista (`{"items":{}}` ou texto) deixa o Skeleton para sempre, até fechar e reabrir. A nossa rota não responde assim. Conserto: `Array.isArray(res.data?.items)` em `accountDuels.ts`.
+- Não testado: aparelho real, leitor de tela falando, Neon.
+
+Aprovada pelo QA em 03/12/2026.

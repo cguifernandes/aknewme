@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
-import ArchiveCard from "@/components/ArchiveCard";
 import HigherLowerCard from "@/components/HigherLowerCard";
+import ScaleCard from "@/components/ScaleCard";
 import { Icon } from "@/components/icons";
 import ModeCard from "@/components/ModeCard";
 import SiteHeader from "@/components/SiteHeader";
@@ -160,9 +160,6 @@ export default function Home() {
             <h1 className="mt-5 max-w-3xl md:text-left text-center font-display text-4xl leading-[1.02] font-extrabold tracking-tight text-balance text-ink md:text-5xl">
               Quanto de anime você sabe?
             </h1>
-            <p className="mt-2 max-w-xl md:text-left text-center text-lg leading-relaxed text-muted short:text-base short:leading-snug">
-              Adivinhe o anime pelos emojis, pela opening ou pelas pistas.
-            </p>
           </section>
 
           {/* 3 colunas só a partir de 1024px: no tablet os cards ficavam estreitos e as prévias vazavam */}
@@ -193,9 +190,10 @@ export default function Home() {
           {/* abaixo dos diários: os jogos sem limite por dia */}
           <section style={{ animationDelay: "160ms" }} className="mt-9 animate-enter">
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">Mais jogos</h2>
+            {/* 2 colunas iguais em lg; "Desafios anteriores" foi para o Menu (specs/visual/14-home-mais-jogos.md, H1 e H3) */}
             <div className="mt-4 grid gap-7 lg:grid-cols-2">
               <HigherLowerCard />
-              <ArchiveCard />
+              <ScaleCard />
             </div>
           </section>
 

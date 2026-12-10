@@ -226,8 +226,8 @@ export function recentDuels(today: number, days = 7): DuelRecord[] {
   return allDuels().filter((d) => d.day > today - days && d.day <= today);
 }
 
-/** `key`: o adversário (apelido + código do jogador, quando se sabe). `duels`: do mais novo para o mais antigo. */
-export type Rival = { key: string; nick: string; wins: number; losses: number; ties: number; duels: DuelRecord[] };
+/** `key`: o adversário (apelido + código do jogador, quando se sabe). `duels`: do mais novo para o mais antigo. `image`: a foto de quem tem conta. */
+export type Rival = { key: string; nick: string; image?: string | null; wins: number; losses: number; ties: number; duels: DuelRecord[] };
 
 /** Placar geral contra cada adversário (todos os duelos guardados): quem você mais vence primeiro. */
 export function rivals(): Rival[] {

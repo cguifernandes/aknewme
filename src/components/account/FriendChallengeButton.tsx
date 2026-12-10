@@ -20,8 +20,8 @@ import { Spinner } from "./ui";
 export const CARD_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
 /** Botão principal do cartão: 48 px, texto de 14 px (spec 19) */
 export const CARD_MAIN = "relative grid min-h-12 w-full place-items-center rounded-full px-2 py-2.5 text-sm font-bold";
-/** Linha de baixo do cartão ("Copiar link", "o duelo libera depois"): 44 px de toque */
-export const CARD_FOOT = "mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm";
+/** Linha de baixo do cartão ("Copiar link"): 44 px de toque */
+const CARD_FOOT = "mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm";
 /** Os 2 botões do bloco do convite (spec 19, 01/12): mesma largura, uma linha, 44 px de toque no celular */
 const BLOCK_BTN = "relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-bold whitespace-nowrap sm:min-h-10";
 /** Botão branco do cartão (o "Jogar" da ModeCard): o lime entra da esquerda no hover/foco */
@@ -42,7 +42,7 @@ export type { Invite } from "@/lib/duelCard";
 
 /**
  * Parte de baixo do cartão grape de um modo jogado, na janela "Duelo de hoje" (specs/login-duelo/19-cartoes-do-duelo.md):
- * a linha de estado (convite primeiro, depois o resultado), o botão principal de 48 px, o aviso de erro (chip danger
+ * o botão principal de 48 px, o aviso de erro (chip danger
  * text-xs com role=alert, até a próxima ação) e o "Copiar link" sublinhado embaixo.
  * - Pode enviar: "Enviar duelo", branco (sweep lime). Numa chamada só, salva a partida na conta e manda a notificação.
  * - Enviando: o spinner na mesma largura (aria-busy: 60% e cursor de progresso pela regra global).
@@ -57,8 +57,7 @@ export default function FriendChallengeButton({
   won,
   invite,
   hasGame = true,
-  stateId,
-  resultLine,
+  errorId,
   onPending,
   onCancelled,
 }: {
@@ -70,10 +69,8 @@ export default function FriendChallengeButton({
   invite?: Invite;
   /** o modo foi jogado neste aparelho? Sem ele (jogou e mandou em outro), só o estado do convite, sem "Copiar link" */
   hasGame?: boolean;
-  /** id da linha de estado (o cartão aponta para ela com aria-describedby) */
-  stateId: string;
-  /** a linha de estado pelo resultado do modo ("Você fez 4/5"), quando não há convite */
-  resultLine: string;
+  /** id do aviso de erro (o botão aponta para ele com aria-describedby) */
+  errorId: string;
   /** mandou (ou já havia um esperando): a janela passa a conferir se o amigo aceitou */
   onPending?: (seconds: number) => void;
   /** o convite foi cancelado (ou já não esperava): a janela tira o convite da lista */
@@ -93,10 +90,13 @@ export default function FriendChallengeButton({
   const [cancelling, setCancelling] = useState(false);
   /** aviso para o leitor de tela depois de cancelar */
   const [cancelNote, setCancelNote] = useState(false);
-  /** para onde o foco vai depois de cancelar: o "Enviar duelo" (204/404) ou o título da janela (409) */
-  const focusNext = useRef<"main" | "title" | null>(null);
+  /**
+   * para onde o foco vai quando o botão focado some: depois de cancelar, o "Enviar duelo" (204/404) ou o título da janela
+   * (409); depois de enviar, o 1º botão do bloco do convite (ou o "Ver placar"). Sempre com preventScroll (QA 01/12)
+   */
+  const focusNext = useRef<"main" | "title" | "actions" | null>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
-  const rootRef = useRef<HTMLParagraphElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const nick = (me ? cleanNick(me.name ?? me.handle ?? "") : "") || "Alguém";
 
   function waitFor(seconds: number) {
@@ -124,8 +124,15 @@ export default function FriendChallengeButton({
     const to = focusNext.current;
     if (!to) return;
     focusNext.current = null;
-    if (to === "main") mainRef.current?.focus();
-    else rootRef.current?.closest("dialog")?.querySelector<HTMLElement>("[data-dialog-title]")?.focus();
+    // aceito não tem botão ativo no bloco (Copiar link a 60%): o foco vai para o título da janela
+    const title = () => actionsRef.current?.closest("dialog")?.querySelector<HTMLElement>("[data-dialog-title]");
+    const el =
+      to === "main"
+        ? mainRef.current
+        : to === "actions"
+          ? (actionsRef.current?.querySelector<HTMLElement>("button:not(:disabled)") ?? title())
+          : title();
+    el?.focus({ preventScroll: true });
   }, [state]);
   useEffect(() => {
     if (!copied) return;
@@ -149,11 +156,13 @@ export default function FriendChallengeButton({
     if (r.ok) {
       if (r.data.answered) {
         // o amigo já tinha jogado (spec 22, R2): o duelo fechou na hora, direto para "Ver placar"
+        focusNext.current = "actions";
         setState("answered");
         window.dispatchEvent(new Event(DUEL_SENT_EVENT));
         return;
       }
       const secs = r.data.expiresIn ?? 1;
+      focusNext.current = "actions";
       waitFor(secs); // assim que o servidor confirma
       onPending?.(secs);
       window.dispatchEvent(new Event(DUEL_SENT_EVENT));
@@ -162,9 +171,13 @@ export default function FriendChallengeButton({
     // já há um convite esperando (outra aba, outro aparelho)
     if (r.error === "pending" && typeof r.body?.retryIn === "number") {
       onPending?.(r.body.retryIn);
+      focusNext.current = "actions";
       return waitFor(r.body.retryIn);
     }
-    if (r.error === "accepted") return setState("accepted");
+    if (r.error === "accepted") {
+      focusNext.current = "actions";
+      return setState("accepted");
+    }
     setState("idle");
     setError(ERRORS[r.status === 429 ? "rate_limited" : r.status === 0 ? "offline" : r.error] ?? "Não deu para enviar. Tente de novo.");
   }
@@ -212,15 +225,11 @@ export default function FriendChallengeButton({
 
   const busy = state === "sending";
   const label = MODE_LABEL[mode];
-  const stateLine =
-    state === "pending" ? DUEL_TEXT.stateSent : state === "accepted" ? DUEL_TEXT.stateAccepted : state === "answered" ? DUEL_TEXT.stateAnswered : resultLine;
 
   return (
     <>
-      <p ref={rootRef} id={stateId} className="mt-1 min-h-[2lh] text-sm text-lavender">
-        {stateLine}
-      </p>
-      <div className="mt-auto pt-4">
+      {/* logo abaixo do nome (sem mt-auto): o botão não desce quando outro cartão é mais alto (spec visual/11, M6) */}
+      <div ref={actionsRef} className="pt-4">
         {state === "answered" ? (
           // o amigo já terminou: o placar abre aqui mesmo (janela Duelos no rival); os dados começam a vir no hover/foco
           <button
@@ -291,7 +300,7 @@ export default function FriendChallengeButton({
             aria-disabled={busy || undefined}
             aria-label={DUEL_TEXT.sendMode(label)}
             aria-busy={busy}
-            aria-describedby={error ? `${stateId}-error` : undefined}
+            aria-describedby={error ? errorId : undefined}
             className={`${CARD_MAIN} ${WHITE} ${CARD_FOCUS}`}
           >
             <span className={`max-w-full truncate ${busy ? "invisible" : ""}`}>{DUEL_TEXT.send}</span>
@@ -304,7 +313,7 @@ export default function FriendChallengeButton({
         )}
         {error && (
           // o aviso fica embaixo do botão, menor, até a próxima ação (spec 19, seção 3)
-          <p id={`${stateId}-error`} role="alert" className="mt-2 rounded-xl bg-danger px-2.5 py-1 text-center text-xs font-bold text-white">
+          <p id={errorId} role="alert" className="mt-2 rounded-xl bg-danger px-2.5 py-1 text-center text-xs font-bold text-white">
             {error}
           </p>
         )}
