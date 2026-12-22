@@ -9,7 +9,7 @@ import type { Recent } from "@/lib/scale";
  */
 export default function RecordLine({ recent }: { recent: Recent }) {
   return (
-    <div className="flex h-full min-w-0 items-center gap-2 overflow-hidden max-md:gap-1.5">
+    <div className="flex h-full min-w-0 items-center gap-2 overflow-hidden max-md:gap-1.5 land:gap-1.5">
       <RecentTiles results={recent.list.map((v) => v !== "miss")} first={recent.total - recent.list.length} phoneMax={6} />
     </div>
   );

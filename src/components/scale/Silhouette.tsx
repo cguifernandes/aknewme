@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SHAPE_BOX, shapeOf, type ScaleItem, type Shape } from "@/lib/scale";
 import { loadVector, readyVector } from "@/lib/silhouette";
+import { SMALL_PX } from "./boardKit";
 
 // Silhuetas do modo Tamanho em vetor (specs/tamanho/08, "Estado do SVG"). Cada item usa o SVG dele (public/scale, copiado por
 // `npm run silhouettes`); as formas abaixo, desenho próprio do projeto, são a reserva de quem não baixou e a prévia do card da
@@ -93,17 +94,22 @@ function useVector(src: string | null) {
  * - solid: forma cheia na cor do texto, com as linhas internas vazadas
  * - plain: cheia, só o contorno externo (silhueta pequena, em que as linhas internas viram borrão)
  * - dashed: lavanda com contorno grape tracejado e as linhas internas fracas (o palpite e o "antes" do Qual é maior?)
- * - outline: só o contorno tracejado, na cor do texto (por cima da silhueta real, na revelação)
+ * - outline: só o contorno tracejado (contínuo abaixo de SMALL_PX), na cor do texto (por cima da silhueta real, na revelação)
  * - unit: cheia na cor do texto, `copies` vezes de baixo para cima (Empilhar), cada uma encostada na de baixo (I2; ver `Stack` em
  *   silhouette.ts); contorno grape por baixo da cor só a partir de 14 px de largura, e linhas internas a partir de 40 px de altura
  */
 export type Look = "solid" | "plain" | "dashed" | "outline" | "unit";
-const UNIT_LINES = 40;
+/** linhas internas da peça só a partir de SMALL_PX de altura, como nas outras (specs/tamanho/13, M-C9; era 40) */
+const UNIT_LINES = SMALL_PX;
 const UNIT_STROKE = 14;
 /** contorno do resultado (look "outline") */
 const DASH = { strokeWidth: 2.5, strokeDasharray: "6 4", strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" } as const;
 /** silhueta do palpite (look "dashed"): 2/3 da espessura, traço e espaço na mesma proporção (L1) */
 const GUESS_DASH = { ...DASH, strokeWidth: 1.7, strokeDasharray: "4 2.7" } as const;
+/** o palpite pequeno (abaixo de SMALL_PX): contorno contínuo e fino (specs/tamanho/13, M2.1) */
+const GUESS_SOLID = { strokeWidth: 1.5, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" } as const;
+/** o contorno do palpite pequeno na revelação (look "outline" abaixo de SMALL_PX): contínuo, na espessura do tracejado */
+const OUTLINE_SOLID = { ...GUESS_SOLID, strokeWidth: 2 } as const;
 
 /** `width` e `height` = de uma silhueta (a proporção já vem certa de sizeAt, em src/lib/scale.ts) */
 export default function Silhouette({ item, width, height, look = "solid", copies = 1, className = "" }: {
@@ -127,6 +133,10 @@ export default function Silhouette({ item, width, height, look = "solid", copies
       </span>
     );
   }
+  // M2 e M8 (specs/tamanho/13): abaixo de 120 px, o traço tracejado come as partes finas e as linhas internas viram malha:
+  // o palpite fica lavanda sólido com contorno fino contínuo, e a cheia vira só o contorno de fora
+  const small = height < SMALL_PX;
+  if (small && look === "solid") look = "plain";
   const [x, y, w, h] = v.box.split(" ").map(Number);
   const { top, bottom, flip, dx } = v.stack;
   const sy = h / (bottom - top);
@@ -140,13 +150,15 @@ export default function Silhouette({ item, width, height, look = "solid", copies
     <svg aria-hidden="true" viewBox={`${x} ${y} ${w} ${h * copies}`} preserveAspectRatio="none" {...box} className={`block overflow-visible ${className}`}>
       {look === "solid" && <path d={`${v.o} ${v.i}`} fillRule="evenodd" fill="currentColor" />}
       {look === "plain" && <path d={v.o} fillRule="evenodd" fill="currentColor" />}
-      {look === "dashed" && (
+      {look === "dashed" && small && <path d={v.o} fillRule="evenodd" className="fill-lavender stroke-grape" {...GUESS_SOLID} />}
+      {look === "dashed" && !small && (
         <>
           <path d={v.o} fillRule="evenodd" className="fill-lavender/60 stroke-grape" {...GUESS_DASH} />
           {v.i && <path d={v.i} fillRule="evenodd" className="fill-grape/30" />}
         </>
       )}
-      {look === "outline" && <path d={v.o} fill="none" stroke="currentColor" {...DASH} />}
+      {/* M-C9 (reteste da spec 13): abaixo de 120 px, o contorno do palpite na revelação também é contínuo, como durante o palpite */}
+      {look === "outline" && <path d={v.o} fill="none" stroke="currentColor" {...(small ? OUTLINE_SOLID : DASH)} />}
       {look === "unit" &&
         Array.from({ length: copies }, (_, k) => (
           <path

@@ -7,9 +7,9 @@ import Confetti from "@/components/Confetti";
 import Loading from "@/components/Loading";
 import SiteHeader from "@/components/SiteHeader";
 import { Alert } from "@/components/account/ui";
-import { SCALE_ITEMS, SCALE_TARGETS } from "@/data/tamanho";
+import { SCALE_ITEMS, SCALE_STACK_TARGETS, SCALE_TARGETS } from "@/data/tamanho";
 import { addRecent, finishGame, keepBest, LIVES, loadRecent, loadScale, RECENT_TILES, recordOf, streakOf, verdictOf, type Recent, type RoundResult, type ScaleSave } from "@/lib/scale";
-import { canAnswer, confettiFor, deal, dealFocus, isOpen, itemsOf, MODES, NEW_FIGURES, newMemory, REVEAL_STEPS, type Memory, type Mode, type Round } from "@/lib/scaleModes";
+import { canAnswer, confettiFor, deal, dealFocus, isOpen, itemsOf, NEW_FIGURES, newMemory, REVEAL_STEPS, scaleQuery, testingNewIn, type Memory, type Mode, type Round } from "@/lib/scaleModes";
 import type { ResultText } from "@/lib/scalePhrases";
 import { measureSpoken, MODE_NAME, MODE_TITLE, questionOf, resultSaid, SCALE_TEXT, withoutSize } from "@/lib/scaleTexts";
 import { loadVector } from "@/lib/silhouette";
@@ -23,10 +23,11 @@ import type { RevealState } from "./ResultBar";
 import RoundTitle from "./RoundTitle";
 import ScaleEnd from "./ScaleEnd";
 import ScaleHud from "./ScaleHud";
+import { SIDE_PANEL_ID } from "./boardKit";
 import StackGame from "./StackGame";
 
-// Modo Tamanho (/scale), protótipo local: specs/tamanho/07 e 08. Infinito, 3 vidas, com 3 modos (?modo=cravar, maior ou
-// empilhar), cada um com o seu recorde. Aqui ficam a partida (sorteio, vidas, placar, tempos da revelação e fim) e o seletor; o
+// Modo Tamanho (/scale), protótipo local: specs/tamanho/07 e 08. Infinito, 3 vidas, com 3 modos (?mode=guess, compare ou
+// stack, AD), cada um com o seu recorde. Aqui ficam a partida (sorteio, vidas, placar, tempos da revelação e fim) e o seletor; o
 // palpite e o desenho de cada modo estão em CravarGame, CompareGame e StackGame.
 // Revelação no mesmo quadro (G7): as silhuetas vão ao tamanho real de 0,2 a 1,4 s, e em 1,1 s a barra do resultado chega inteira,
 // com os números e o "Próxima" (a animação termina embaixo). Junto dela, o selo no meio do quadro, o confete no "Isso!" e a
@@ -63,8 +64,15 @@ function roundSaid(r: Round): string {
   return `${question} ${SCALE_TEXT.srRound(`${withoutSize(reference.name)}, ${measureSpoken(reference)}`, `${target.name}, ${measureSpoken(target)}`)}`;
 }
 
-/** Modo de teste das figuras novas (08, Z9): `?novos=1`, só fora de produção (em produção o parâmetro não faz nada) */
-const testingNew = () => process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("novos") === "1";
+/** Modo de teste das figuras novas (08, Z9): `?new=1` (AD4; o antigo `?novos=1` ainda vale), só fora de produção (em produção o parâmetro não faz nada) */
+const testingNew = () => process.env.NODE_ENV !== "production" && testingNewIn(location.search);
+
+/** AD2/AD3: troca a query de /scale (sem recarregar) pela forma nova; com `m`, põe o modo dado */
+function rewriteQuery(m?: Mode) {
+  const query = scaleQuery(location.search, m);
+  if (query === location.search) return;
+  history.replaceState(history.state, "", `${location.pathname}${query}${location.hash}`);
+}
 
 export default function ScaleGame({ initialMode, video }: { initialMode: Mode; video: boolean }) {
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -85,7 +93,7 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
   const memory = useRef(newMemory());
   /** a próxima rodada, sorteada na resposta para as silhuetas baixarem durante a revelação; vale para o modo e o nº de rodadas */
   const upcoming = useRef<{ mode: Mode; played: number; dealt: ReturnType<typeof dealNext> } | null>(null);
-  /** modo de teste `?novos=1` (08, Z9): as figuras novas que já saíram neste ciclo, na ordem */
+  /** modo de teste `?new=1` (08, Z9): as figuras novas que já saíram neste ciclo, na ordem */
   const shownNew = useRef<string[]>([]);
   const lastText = useRef<ResultText | null>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
@@ -107,8 +115,9 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
 
   /** A rodada seguinte; no modo de teste, com uma figura nova (dealFocus) */
   function dealNext(m: Mode, mem: Memory, played: RoundResult[]) {
-    if (testingNew()) return dealFocus(m, mem, SCALE_ITEMS, SCALE_TARGETS, streakOf(played), NEW_FIGURES, shownNew.current);
-    const d = deal(m, mem, SCALE_ITEMS, SCALE_TARGETS, streakOf(played));
+    const targets = m === "empilhar" ? SCALE_STACK_TARGETS : SCALE_TARGETS; // 14, B5: o Empilhar não tem teto de par
+    if (testingNew()) return dealFocus(m, mem, SCALE_ITEMS, targets, streakOf(played), NEW_FIGURES, shownNew.current);
+    const d = deal(m, mem, SCALE_ITEMS, targets, streakOf(played));
     return d && { ...d, hit: null };
   }
 
@@ -150,14 +159,13 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
 
   function changeMode(m: Mode, grab = false) {
     if (!testingNew()) keepBest(rounds, mode); // a partida some, o recorde já alcançado fica (o modo de teste não salva)
-    const url = new URL(location.href);
-    url.searchParams.set("modo", m);
-    history.replaceState(history.state, "", url);
+    rewriteQuery(m);
     start(m, SCALE_TEXT.modeSr(MODE_NAME[m]), grab);
   }
 
   // sorteio no navegador (sem semente diária): a 1ª rodada só depois de montar, para o servidor e o cliente baterem
   useEffect(() => {
+    rewriteQuery(); // AD3: link antigo (?modo=, ?novos=) vira a forma nova ao abrir
     start(initialMode);
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir
@@ -205,7 +213,7 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
     const left = lives - (r.lostLife ? 1 : 0);
     const list = [...rounds, r];
     setRounds(list);
-    // AA4 e AA11: o quadradinho da rodada entra com o resultado, nos 3 modos; fica no aparelho (a partida de teste ?novos=1 só mostra)
+    // AA4 e AA11: o quadradinho da rodada entra com o resultado, nos 3 modos; fica no aparelho (a partida de teste ?new=1 só mostra)
     const nextRecent = testingNew() ? [...recent.list, verdictOf(r)].slice(-RECENT_TILES) : addRecent(mode, r);
     // sem vidas, a próxima é a 1ª da partida nova ("Jogar de novo")
     if (left > 0) prepare(memory.current, list);
@@ -237,7 +245,7 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
     if (!canAnswer(answeredAt.current, performance.now(), held.current, pressedAt.current)) return;
     setGrabFocus(true);
     if (lives > 0) return newRound(mode, rounds);
-    // o modo de teste (?novos=1) não salva recorde nem partida
+    // o modo de teste (?new=1) não salva recorde nem partida
     setEnd(testingNew() ? { save: loadScale(mode), newBest: false } : finishGame(rounds, mode));
     setPhase("end");
   }
@@ -260,24 +268,27 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
     onAnswer: answer,
   };
 
-  const asking = round && (phase === "guess" || phase === "reveal");
-  const question = asking ? questionOf(round) : [MODE_TITLE[mode], "", ""];
+  // 14, E1: o título é fixo por modo, sem os nomes; o leitor de tela ouve a pergunta com os nomes no roundSaid (E4)
+  const question = [MODE_TITLE[mode], "", ""];
 
   return (
     // a página ocupa a tela e o quadro fica com o que sobra: sem rolagem, e sem conta de altura
-    <div className={`mx-auto flex min-h-svh max-w-7xl flex-col px-3 pb-3 sm:px-6 md:px-10 lg:pb-4 ${video ? "pt-3 lg:pt-6" : ""}`}>
-      {!video && <SiteHeader />}
+    // M4 (specs/tamanho/13): no celular deitado, 2 colunas na altura da tela: o quadro à esquerda; modo, título, placar, barra e a linha
+    // de baixo (últimas jogadas e Fontes) à direita. M-C13: margens de 12 px e coluna de 280 px, para o quadro ter ≥ 500 × 340 a 844 × 390
+    <div className={`mx-auto flex min-h-svh max-w-7xl flex-col px-3 pb-3 sm:px-6 md:px-10 lg:pb-4 land:h-svh land:min-h-0 land:px-3 land:pt-1 land:pb-1 ${video ? "pt-3 lg:pt-6" : ""}`}>
+      {!video && <SiteHeader floating />}
 
-      <main className="flex flex-1 animate-enter flex-col gap-2 lg:mt-2 lg:gap-4">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-          <div className="min-w-0">
+      <main className="flex flex-1 animate-enter flex-col gap-2 lg:mt-2 lg:gap-4 land:grid land:min-h-0 land:grid-cols-[minmax(0,1fr)_280px] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-4 land:gap-y-2">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8 land:col-start-2 land:row-start-1">
+          {/* no deitado, o Menu fixo (40 px) fica à direita do modo */}
+          <div className="min-w-0 land:pr-11">
             <ModeSwitch mode={mode} onChange={(m) => changeMode(m)} />
-            <RoundTitle key={question.join("")} full={question} short={asking ? questionOf(round, true) : question} />
+            <RoundTitle key={question.join("")} full={question} short={question} />
           </div>
           <ScaleHud best={recordOf(saved, counted).best} streak={streakOf(counted)} total={counted.reduce((s, r) => s + r.points, 0)} lives={shownLives} counting={phase === "reveal" && step === 3} />
         </div>
 
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col land:col-start-1 land:row-span-2 land:row-start-1 land:min-h-0">
           {/* Z1: o carregando padrão do site, no meio do lugar do quadro; o espaço fica reservado e nada pula quando a rodada chega */}
           {phase === "loading" && (
             <>
@@ -305,12 +316,14 @@ export default function ScaleGame({ initialMode, video }: { initialMode: Mode; v
             </div>
           )}
 
-          {phase === "end" && end && <ScaleEnd mode={mode} rounds={rounds} save={end.save} newBest={end.newBest} ready={ready} onAgain={() => start(mode, "", true)} onSwitch={() => changeMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length], true)} />}
+          {phase === "end" && end && <ScaleEnd mode={mode} rounds={rounds} save={end.save} newBest={end.newBest} ready={ready} onAgain={() => start(mode, "", true)} />}
 
           {(phase === "guess" || phase === "reveal") && round?.mode === "cravar" && <CravarGame key={serial} round={round} {...props} />}
           {(phase === "guess" || phase === "reveal") && round?.mode === "maior" && <CompareGame key={serial} round={round} {...props} />}
           {(phase === "guess" || phase === "reveal") && round?.mode === "empilhar" && <StackGame key={serial} round={round} {...props} />}
         </div>
+        {/* M4: a barra do quadro (Board) e a linha de baixo vêm para cá no deitado */}
+        <div id={SIDE_PANEL_ID} className="hidden land:col-start-2 land:row-start-2 land:flex land:flex-col land:justify-end" />
         <p aria-live="polite" className="sr-only">
           {said}
         </p>

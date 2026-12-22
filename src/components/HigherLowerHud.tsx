@@ -1,7 +1,8 @@
 import { MEDALS } from "@/lib/higherLower";
 
 const CELL = "flex min-w-0 flex-col justify-center rounded-xl bg-grape-deep px-2 py-1 md:px-4 md:py-2.5";
-const LABEL = "text-[9px] font-bold tracking-wide text-lavender uppercase md:text-[11px]";
+// 11 px também no celular (reteste da spec 13; era 9), sem o espaçamento extra entre letras ali para o placar caber a 360 px
+const LABEL = "text-[11px] font-bold tracking-wide text-lavender uppercase max-md:tracking-normal";
 
 /** Número do placar. */
 function Stat({ label, value }: { label: string; value: number }) {
@@ -56,7 +57,7 @@ export default function HigherLowerHud({ streak, best, theme }: { streak: number
                 tabIndex={0}
                 data-tip={`${m.name}: ${m.at} acertos seguidos`}
                 aria-label={`${m.name}: ${m.at} acertos seguidos${earned ? " (conquistada)" : ""}`}
-                className={`tip flex h-5 min-w-7 items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold ${
+                className={`tip flex h-5 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
                   earned ? `animate-pop text-ink ${m.bg}` : "bg-grape-ink text-lavender"
                 }`}
               >

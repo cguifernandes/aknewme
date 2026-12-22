@@ -19,7 +19,8 @@ export default function SupportLine({ from, className = "" }: { from: "end" | "h
     return (
       <p className={`text-center text-sm text-muted ${className}`}>
         O aknewme é gratuito e feito por uma pessoa só.{" "}
-        <Link href="/support" onClick={() => trackClick("support:home")} className={`${LINK} whitespace-nowrap`}>
+        <Link href="/support" onClick={() => trackClick("support:home")} // 44 px de toque sem mudar o visual (specs/tamanho/13, M11)
+          className={`${LINK} -my-3 inline-flex min-h-11 items-center whitespace-nowrap`}>
           Apoiar o projeto
         </Link>
       </p>

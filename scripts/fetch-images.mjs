@@ -14,7 +14,8 @@ import sharp from "sharp";
 const OUT = "public/animes";
 const CACHE = ".next/cache/anime-images";
 /** Larguras de cada tipo — as mesmas de AnimeImage.tsx (WIDTHS). */
-const WIDTHS = { wide: [384, 828, 1200], cover: [128, 256] };
+// o 1900 (o tamanho do banner do AniList): a faixa 2,4:1 do Mais ou Menos em telas de densidade 3 (specs/tamanho/13, M-C18)
+const WIDTHS = { wide: [384, 828, 1200, 1900], cover: [128, 256] };
 const QUALITY = 80;
 const PARALLEL = 6;
 

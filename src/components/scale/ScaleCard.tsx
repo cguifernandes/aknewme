@@ -5,7 +5,7 @@ import { useId, type Ref } from "react";
 import { Icon } from "@/components/icons";
 import { formatSize, isWide, sizeAt, type ScaleItem } from "@/lib/scale";
 import { lengthLabel, plainName, SCALE_TEXT, shortName, workOf } from "@/lib/scaleTexts";
-import { GROW_MS, MIN_PX, useLogAnim, type RevealStep } from "./boardKit";
+import { GROW_MS, LOSER_FLOOR_PX, MIN_PX, useLogAnim, useNarrow, type RevealStep } from "./boardKit";
 import { BAR_SHADOW } from "./ControlBar";
 import Silhouette from "./Silhouette";
 
@@ -39,7 +39,10 @@ export default function ScaleCard({ item, before, to, step, bigger, chosen, onCh
 }) {
   const id = useId();
   const size = sizeAt(item, item.meters);
-  const px = useLogAnim(step >= 2 ? Math.max(to, MIN_PX / item.meters) : before, step >= 2 ? GROW_MS : 0);
+  const narrow = useNarrow();
+  // M3.2 (specs/tamanho/13): no celular, a perdedora escolhida (o erro) não fica menor que 72 px de altura
+  const floor = narrow && chosen && !bigger ? LOSER_FLOOR_PX / size.h : 0;
+  const px = useLogAnim(step >= 2 ? Math.max(to, MIN_PX / item.meters, floor) : before, step >= 2 ? GROW_MS : 0);
   const box = { width: size.w * px, height: size.h * px };
   const done = step >= 3;
   const right = done && bigger;
@@ -60,15 +63,8 @@ export default function ScaleCard({ item, before, to, step, bigger, chosen, onCh
     >
       <div ref={areaRef} aria-hidden="true" className={`relative min-h-0 w-full flex-1 rounded-t-[14px] transition-colors ${hit ? "" : AREA_BG}`}>
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="relative">
-            <Silhouette item={item} {...box} look={step < 2 ? "dashed" : "solid"} className="text-grape" />
-            {wrong && (
-              // o danger quase some no grape: um halo branco separa os dois
-              <div className="pointer-events-none absolute inset-0 drop-shadow-[0_0_1px_var(--color-paper)]">
-                <Silhouette item={item} {...box} look="outline" className="text-danger" />
-              </div>
-            )}
-          </div>
+          {/* M3.1 (specs/tamanho/13): a perdedora escolhida fica cheia em danger, sem tracejado nem halo, em qualquer tamanho */}
+          <Silhouette item={item} {...box} look={step < 2 ? "dashed" : "solid"} className={wrong ? "text-danger" : "text-grape"} />
         </div>
         {wrong && (
           <span className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-danger px-2.5 py-1 text-[11px] leading-none font-bold whitespace-nowrap text-white lg:text-sm lg:leading-none">
@@ -79,19 +75,20 @@ export default function ScaleCard({ item, before, to, step, bigger, chosen, onCh
       {/* AA12 e AA17: o filete lavanda em cima do nome e da origem; fundo lavanda claro (track) e o mesmo respiro em cima e embaixo.
           Na resposta: lime no card certo, blush (texto ink) no escolhido errado (AB11) */}
       <div className={`w-full rounded-b-[14px] border-t border-lavender px-2 py-2.5 transition-colors lg:px-4 lg:py-3.5 ${right ? "bg-lime" : wrong ? "bg-blush" : "bg-track"}`}>
-        <span aria-hidden="true" className="block truncate font-display text-base leading-tight font-extrabold text-ink lg:text-[29px] lg:leading-tight">
+        {/* M6 (specs/tamanho/13): no celular o nome e a obra quebram em até 2 linhas, sem "…" */}
+        <span aria-hidden="true" className="line-clamp-2 font-display text-base leading-tight font-extrabold break-words text-ink lg:line-clamp-none lg:truncate lg:text-[29px] lg:leading-tight">
           <span className="lg:hidden">{plainName(shortName(item))}</span>
           <span className="max-lg:hidden">{item.name}</span>
         </span>
         {/* a descrição do botão: a obra (voltou no AB2) e, do passo 2 em diante, o tamanho */}
         <span id={id} className="block">
-          <span className="block truncate text-[10px] leading-tight font-bold tracking-wide text-muted uppercase lg:text-xs">{workOf(item)}</span>
+          <span className="line-clamp-2 text-[11px] leading-tight font-bold tracking-wide break-words text-muted uppercase lg:line-clamp-none lg:truncate lg:text-xs">{workOf(item)}</span>
           {/* a linha do tamanho fica reservada desde o começo: nada pula quando ele entra (passo 2) */}
           <span className="flex h-5 items-center gap-1 text-sm leading-none font-bold text-ink tabular-nums lg:h-6 lg:text-base">
             {/* CL1 (specs/tamanho/12): "↔ comprimento" desde a pergunta; "compr." no celular, onde o card é estreito */}
             {isWide(item) && (
               <span className="flex items-center gap-1 text-xs font-semibold lg:text-sm">
-                <Icon icon={faArrowsLeftRight} className="text-[10px]" />
+                <Icon icon={faArrowsLeftRight} className="text-[11px]" />
                 <span className="lg:hidden">{SCALE_TEXT.lengthShort}</span>
                 <span className="max-lg:hidden">{lengthLabel(item)}</span>
               </span>

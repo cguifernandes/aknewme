@@ -12,7 +12,7 @@ import { SCALE_TEXT } from "@/lib/scaleTexts";
 const CELL =
   "flex min-w-0 flex-col justify-center rounded-xl bg-grape-deep px-2 py-1 sm:px-3 lg:px-3.5";
 const LABEL =
-  "text-[9px] leading-tight font-bold tracking-wide text-lavender uppercase lg:text-[11px] lg:leading-tight";
+  "text-[11px] leading-tight font-bold tracking-wide text-lavender uppercase lg:leading-tight";
 const VALUE =
   "block font-display text-lg leading-none font-extrabold text-lime tabular-nums lg:text-[25px] lg:leading-none";
 
@@ -62,7 +62,7 @@ export default function ScaleHud({
 }) {
   const points = useCountUp(total, counting);
   return (
-    <div className="grid h-12 w-full shrink-0 grid-cols-4 items-stretch gap-1 rounded-2xl bg-grape p-1.5 text-white shadow-[0_4px_0_var(--color-lavender)] sm:gap-1.5 lg:h-[67px] lg:w-auto lg:min-w-80 lg:grid-cols-[auto_auto_auto_auto] lg:rounded-[20px]">
+    <div className="grid h-12 w-full shrink-0 grid-cols-4 items-stretch gap-1 rounded-2xl bg-grape p-1.5 text-white shadow-[0_4px_0_var(--color-lavender)] sm:gap-1.5 lg:h-[67px] lg:w-auto lg:min-w-80 lg:grid-cols-[auto_auto_auto_auto] lg:rounded-[20px] land:h-auto land:grid-cols-2 land:gap-1.5">
       <p className={`${CELL} ${LABEL}`}>
         {SCALE_TEXT.streakRecord}
         <strong className={VALUE}>{best}</strong>

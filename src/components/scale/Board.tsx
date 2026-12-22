@@ -1,12 +1,14 @@
-import type { ReactNode, Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import type { Recent, RoundResult, ScaleItem } from "@/lib/scale";
 import { SCALE_TEXT } from "@/lib/scaleTexts";
+import { SIDE_PANEL_ID, useLand } from "./boardKit";
 import RecordLine from "./RecordLine";
 import ResultMessage from "./ResultMessage";
 import Sources from "./Sources";
 
 /** O tamanho do quadro: ocupa o que sobra da tela, até 574 px. O carregando (Z1) reserva o mesmo espaço */
-const FRAME_SIZE = "max-h-[574px] min-h-[21rem] flex-1";
+const FRAME_SIZE = "max-h-[574px] min-h-[21rem] flex-1 land:min-h-0";
 export const LOADING_BOX = `flex items-center justify-center ${FRAME_SIZE}`;
 /** A caixa do quadro. Com a faixa da régua, o desenho começa depois dela */
 export const frameOf = (strip: boolean) =>
@@ -16,9 +18,9 @@ export const STRIP = "absolute inset-y-0 left-0 -z-10 w-9 bg-grape lg:w-[83px]";
 /** Altura da barra, igual no palpite e no resultado: o chão não se mexe. No celular ela passa por cima da faixa */
 export const barBoxOf = (strip: boolean) =>
   `relative z-20 mr-2 mb-2 flex h-31 shrink-0 items-center lg:mr-6 lg:mb-[13px] lg:h-[78px] ${strip ? "-ml-7 lg:ml-6" : "ml-2 lg:ml-6"}`;
-export const PILLS_BOX = "relative h-10 shrink-0 lg:h-14";
+export const PILLS_BOX = "relative h-11 shrink-0 lg:h-14";
 /** A linha embaixo do quadro (P5, W4 e AB15): "Últimas jogadas" à esquerda, "Fontes" à direita; 44 px com 8 px de folga, a mesma no esqueleto, antes e depois da resposta */
-export const SOURCES_BOX = "mt-2 flex h-11 shrink-0 items-center justify-between gap-3";
+export const SOURCES_BOX = "mt-2 flex h-11 shrink-0 items-center justify-between gap-3 land:mt-1";
 /**
  * Distância dos botões do Qual é maior? à borda de baixo do quadro (W1: 44 px no celular, 48 no computador, no meio da barra): a
  * ficha de cima fica a esta mesma distância do topo (W2). Celular: 8 + (124 − 44) / 2; computador: 13 + (78 − 48) / 2
@@ -66,6 +68,18 @@ export default function Board({
   /** foi a última vida: o selo diz "Perdeu" (Z7) */
   over?: boolean;
 }) {
+  // M4 (specs/tamanho/13): no celular deitado, a barra (palpite ou resultado) vai para a coluna da direita do ScaleGame
+  const land = useLand();
+  // K3 (QA 22/12): a rodada nova já nasce com a barra no painel. Se nascesse no quadro e mudasse depois, o foco dado ao controle
+  // (grabFocus) ficava no nó antigo, que sai da tela, e caía no body. Na hidratação, `land` é false: igual ao servidor
+  const [side, setSide] = useState<HTMLElement | null>(() => (land && typeof document !== "undefined" ? document.getElementById(SIDE_PANEL_ID) : null));
+  useEffect(() => setSide(land ? document.getElementById(SIDE_PANEL_ID) : null), [land]);
+  const line = (
+    <div className={SOURCES_BOX}>
+      <RecordLine recent={recent} />
+      {sources && <Sources items={sources} />}
+    </div>
+  );
   return (
     <>
       <div className={frameOf(strip)}>
@@ -83,12 +97,18 @@ export default function Board({
             {pills}
           </div>
         )}
-        <div className={barBoxOf(strip)}>{bar}</div>
+        {!side && <div className={barBoxOf(strip)}>{bar}</div>}
       </div>
-      <div className={SOURCES_BOX}>
-        <RecordLine recent={recent} />
-        {sources && <Sources items={sources} />}
-      </div>
+      {/* M-C13: no deitado, a linha de baixo vai junto com a barra para a coluna da direita e o quadro fica com a altura toda */}
+      {side
+        ? createPortal(
+            <>
+              <div className="flex h-31 items-center">{bar}</div>
+              {line}
+            </>,
+            side,
+          )
+        : line}
     </>
   );
 }
@@ -134,7 +154,7 @@ export const Tag = ({
     avoid
     x={x}
     bottom={Math.min(bottom, height - 32)}
-    className={`z-10 rounded-full px-2.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap tabular-nums lg:px-3 lg:text-sm lg:leading-none ${wrong ? "bg-blush text-ink" : "bg-ink text-white"}`}
+    className={`z-10 rounded-full px-2.5 py-1.5 text-xs leading-none font-bold whitespace-nowrap tabular-nums lg:px-3 lg:text-sm lg:leading-none ${wrong ? "bg-blush text-ink" : "bg-ink text-white"}`}
   >
     {children}
   </At>
@@ -158,7 +178,7 @@ export const WidthMark = ({
     >
       <div className="h-0.5 w-full bg-ink" />
       {/* CL2 (specs/tamanho/12): a palavra no meio, logo acima da linha, sem cobrir o desenho */}
-      <span className="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 text-[10px] leading-none font-bold whitespace-nowrap text-ink lg:text-xs lg:leading-none">
+      <span className="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 text-xs leading-none font-bold whitespace-nowrap text-ink lg:text-xs lg:leading-none">
         {SCALE_TEXT.measure.length}
       </span>
     </div>

@@ -6,8 +6,8 @@ import type { CravarRound } from "@/lib/scaleModes";
 import { cravarLines, pickText, type ResultText } from "@/lib/scalePhrases";
 import { measureSpoken, originOf, pillSize, SCALE_TEXT, withoutSize } from "@/lib/scaleTexts";
 import Board, { At, WidthMark } from "./Board";
-import { CAMERA_MS, CRAVAR_PHONE_ROOM, GRAB_PX, GROW_MS, LIVE_MS, MARK_ABOVE, MIN_PX, useDrag, useLogAnim, usePlot } from "./boardKit";
-import ControlBar from "./ControlBar";
+import { CAMERA_MS, CRAVAR_PHONE_ROOM, GRAB_PX, GROW_MS, LIVE_MS, MARK_ABOVE, MIN_PX, PHONE_FLOOR_PX, useDrag, useLogAnim, usePlot } from "./boardKit";
+import ControlBar, { BAR_VALUE } from "./ControlBar";
 import DragBox, { boxOf } from "./DragBox";
 import GuessSpin from "./GuessSpin";
 import LabelPill from "./LabelPill";
@@ -73,14 +73,22 @@ export default function CravarGame({ round, first, step, reveal, recent, onAnswe
   const shown = [...base, sizeAt(target, meters)];
   const px = Math.min(camera, fitScale(shown, slot));
 
+  // M1.3 (specs/tamanho/13): no celular, na revelação, nada fica com menos de 24 px de altura (nem no lado da medida, que nos itens
+  // deitados é a largura); o que passou disso diz "Não à escala". M-C8 (reteste): o piso vale na altura também. Os deitados (a
+  // Baleia-azul, 31 × 3 m) crescem por igual até a metade do quadro e, se ainda ficarem baixos, só a altura vai a 24 px
+  const floor = revealing && !plot.wide ? PHONE_FLOOR_PX : 0;
   const draw = (i: ScaleItem, m: number) => {
     const s = sizeAt(i, m);
-    const k = Math.max(px, MIN_PX / m);
-    return { width: s.w * k, height: s.h * k };
+    const fair = Math.max(px, MIN_PX / m);
+    if (!floor || !s.h) return { width: s.w * fair, height: s.h * fair, off: false };
+    const room = Math.max(fair, (plot.w / 2 - 8) / s.w);
+    const k = Math.max(fair, Math.min(floor / s.h, room));
+    const height = Math.max(s.h * k, floor);
+    return { width: s.w * k, height, off: height > s.h * fair * 1.001 };
   };
-  const ref = draw(reference, reference.meters);
-  const now = draw(target, meters);
-  const guessed = revealing ? draw(target, guess) : now;
+  const { off: refOff, ...ref } = draw(reference, reference.meters);
+  const { off: nowOff, ...now } = draw(target, meters);
+  const { off: guessOff, ...guessed } = revealing ? draw(target, guess) : { ...now, off: false };
   const [left, right] = plot.centers;
   // Y2 e Z6: o centro fica entre m e a largura − m; m = metade da caixa (ou do alvo real, na revelação) mais a metade da alça do canto
   const half = boxOf(Math.max(now.width, guessed.width), 0).w / 2 + GRAB_PX / 2;
@@ -116,17 +124,21 @@ export default function CravarGame({ round, first, step, reveal, recent, onAnswe
       }
       pills={
         <>
-          <LabelPill item={reference} plot={plot} side={0} value={step >= 3 ? pillSize(reference) : "?"} origin={step >= 3} />
-          <LabelPill item={target} plot={plot} side={1} x={x} value={step >= 3 ? formatSize(target.meters) : "?"} origin={step >= 3} />
+          <LabelPill item={reference} plot={plot} side={0} value={step >= 3 ? pillSize(reference) : "?"} origin={step >= 3} offScale={refOff} />
+          <LabelPill item={target} plot={plot} side={1} x={x} value={step >= 3 ? formatSize(target.meters) : "?"} origin={step >= 3} offScale={nowOff || guessOff} />
         </>
       }
       bar={
         step >= 3 && reveal && text ? (
           <ResultBar text={text} {...reveal} phrase={false} />
         ) : (
-          // Z5: sem número e sem "Seu palpite" na barra; − e + à esquerda, dentro do controle (o leitor de tela ouve os metros), e "Confirmar" à direita
+          // Z5: no computador, sem número e sem "Seu palpite" na barra; − e + dentro do controle (o leitor de tela ouve os metros)
+          // M10 (spec 13): no celular, 3 linhas: "Seu palpite", o valor em 24 px com − e +, "Confirmar" na largura toda
           <ControlBar
+            label={SCALE_TEXT.guessLabel}
             head={
+              <div className="flex items-center gap-3">
+              <span aria-hidden="true" className={`${BAR_VALUE} lg:hidden`}>{formatSize(guess)}</span>
               <GuessSpin meters={guess} onStep={move} disabled={locked} describedBy={`${uid}-hint`} focusRef={spin}>
                 <ScaleStepper quiet hold dir={-1} onStep={move} disabled={locked} />
                 <ScaleStepper quiet hold dir={1} onStep={move} disabled={locked} />
@@ -134,6 +146,7 @@ export default function CravarGame({ round, first, step, reveal, recent, onAnswe
                   {SCALE_TEXT.hintSr}
                 </p>
               </GuessSpin>
+              </div>
             }
             confirm={SCALE_TEXT.confirm}
             onConfirm={confirm}

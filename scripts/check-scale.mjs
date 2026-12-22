@@ -11,7 +11,7 @@ const s = await import("../src/lib/scale.ts");
 const ruler = await import("../src/lib/scaleRuler.ts");
 const { parseSilhouette } = await import("../src/lib/silhouette.ts");
 const txt = await import("../src/lib/scaleTexts.ts");
-const { FEMININE, COMMON } = await import("../src/data/tamanho/articles.ts");
+const { FEMININE, COMMON, PLURAL, SHORT, SHORT_PLURAL } = await import("../src/data/tamanho/articles.ts");
 // o itens.json direto do arquivo (src/data/tamanho/index.ts importa o json pelo bundler do Next)
 const raw = JSON.parse(readFileSync(new URL("../src/data/tamanho/itens.json", import.meta.url), "utf8")).itens;
 const FILES = JSON.parse(readFileSync(new URL("../src/data/tamanho/silhuetas.json", import.meta.url), "utf8"));
@@ -127,13 +127,13 @@ ok("K6: par com silhueta abaixo de 20 px no celular só quando não há outra re
   const [pikachu, liberty] = ["tam-045", "tam-123"].map((id) => REAL.find((i) => i.id === id));
   for (const r of play(REAL, REAL_T, 5000, seeded(13)).list) assert.ok(s.phonePx(r.target, r.reference) >= 20 || !refsOf(r.target).length, `${r.target.name} × ${r.reference.name}`);
   // sem alternativa, o par pequeno ainda sai (silhueta estreita, para não passar de 20 px)
-  // 1,6 m: 4× o Pikachu, dentro do MAX_RATIO (10-pares-mais-perto.md)
-  const far = { ...liberty, meters: 1.6, silhouette: { ...liberty.silhouette, ratio: 8 } };
+  // 1,15 m: ~2,9× o Pikachu, dentro do MAX_RATIO de 3× (14, B1)
+  const far = { ...liberty, meters: 1.15, silhouette: { ...liberty.silhouette, ratio: 8 } };
   assert.ok(s.phonePx(pikachu, far) < 20);
   assert.equal(s.pickReference(pikachu, [pikachu, far]).id, far.id);
 });
 for (const need of [true, false])
-  ok(`par (06 e 10, REQUIRE_SILHOUETTE=${need}): todo alvo tem referência, nunca ele mesmo, até 4×`, () => {
+  ok(`par (06 e 10, REQUIRE_SILHOUETTE=${need}): todo alvo tem referência, nunca ele mesmo, até 3×`, () => {
     const items = s.playable(ITEMS, false, need);
     const targets = s.targetsOf(items);
     assert.ok(targets.length > 0);
@@ -142,30 +142,30 @@ for (const need of [true, false])
         const r = s.pickReference(t, items, seeded(seed * 7919));
         assert.ok(r, t.name);
         assert.notEqual(s.isAnime(r), s.isAnime(t));
-        assert.ok(times(r.meters, t.meters) <= 4 + 1e-6, `${t.name} × ${r.name}`);
+        assert.ok(times(r.meters, t.meters) <= 3 + 1e-6, `${t.name} × ${r.name}`);
       }
   });
-ok("par (10): um de cada mundo; sem mínimo, 4× pode, 4,1× não; alvo sem par sai do sorteio", () => {
-  assert.equal(s.MAX_RATIO, 4);
+ok("par (10 e 14, B1): um de cada mundo; sem mínimo, 3× pode, 3,1× não; alvo sem par sai do sorteio", () => {
+  assert.equal(s.MAX_RATIO, 3);
   const t = item("t", 10);
   const real = (id, m) => item(id, m, { series: null });
   assert.equal(s.canPair(t, real("a", 10)), true);
-  assert.equal(s.canPair(t, real("b", 40)), true);
-  assert.equal(s.canPair(t, real("c", 2.5)), true);
-  assert.equal(s.canPair(t, real("d", 41)), false);
-  assert.equal(s.canPair(t, real("d2", 2.4)), false);
+  assert.equal(s.canPair(t, real("b", 30)), true);
+  assert.equal(s.canPair(t, real("c", 3.34)), true);
+  assert.equal(s.canPair(t, real("d", 31)), false);
+  assert.equal(s.canPair(t, real("d2", 3.2)), false);
   assert.equal(s.canPair(t, item("e", 10)), false);
   assert.equal(s.canPair(real("f", 10), real("g", 10)), false);
   assert.deepEqual(s.targetsOf([t, real("perto", 12), real("longe", 500), item("anime longe", 0.5)]).map((i) => i.id), ["t", "perto"]);
   assert.equal(s.pickReference(t, [t, real("longe", 500), item("anime", 10)]), null);
 });
-ok("10 pares mais perto (C1 e C2): nenhum par acima de 4×, ~25% até 1,5×, e os 5 arranha-céus sem par fora do jogo", () => {
+ok("14, B1 e B2: nenhum par acima de 3×, ~40% até 1,5×, e os 7 arranha-céus e torres sem par fora do Cravar", () => {
   const { list } = play(REAL, REAL_T, 20000, seeded(2024));
   const r = list.map((x) => times(x.target.meters, x.reference.meters));
-  assert.ok(r.every((x) => x <= 4 + 1e-6));
+  assert.ok(r.every((x) => x <= 3 + 1e-6));
   const near = r.filter((x) => x <= 1.5 + 1e-9).length / r.length;
-  assert.ok(near > 0.2 && near < 0.35, `${(near * 100).toFixed(1)}% até 1,5×`);
-  const tall = ["Tokyo Skytree", "Burj Khalifa", "Taipei 101", "Shanghai Tower", "Empire State Building"];
+  assert.ok(near > 0.33 && near < 0.5, `${(near * 100).toFixed(1)}% até 1,5×`);
+  const tall = ["Torre Eiffel", "Tokyo Tower", "Tokyo Skytree", "Burj Khalifa", "Taipei 101", "Shanghai Tower", "Empire State Building"];
   const out = REAL.filter((i) => !REAL.some((o) => s.canPair(i, o))).map((i) => i.name);
   assert.deepEqual(out.sort(), tall.filter((n) => REAL.some((i) => i.name === n)).sort());
   assert.ok(!REAL_T.some((t) => tall.includes(t.name)));
@@ -289,16 +289,16 @@ ok("P5 artigo e N2 pergunta da rodada: do/da, ao/à, um/uma; nome comum em minú
   assert.equal(q({ mode: "empilhar", target: eiffel, small: fridge }), "Quantas geladeiras empilhadas dão uma Torre Eiffel?");
   assert.deepEqual(txt.withArticle("para", eiffel), { article: "para a", name: "Torre Eiffel" });
   assert.deepEqual(txt.withArticle("para", by("tam-035")), { article: "para o", name: "Kyogre" });
-  assert.deepEqual(txt.withArticle("a", person), { article: "à", name: "pessoa de 1,70 m" });
+  assert.deepEqual(txt.withArticle("a", person), { article: "à", name: "pessoa" });
   for (const id of [...FEMININE, ...COMMON]) assert.ok(by(id), `${id} não existe no itens.json`);
 });
-ok("03-dados, nome genérico (09/12): tam-115 é 'Carro popular', com 'Fiat Mobi' antes do site nas fontes; sem rótulo, só o site", () => {
+ok("03-dados, nome genérico (09/12): tam-115 é 'Carro' (era 'Carro popular', 14, A), com 'Fiat Mobi' antes do site nas fontes; sem rótulo, só o site", () => {
   const car = ITEMS.find((i) => i.id === "tam-115");
-  assert.equal(car.name, "Carro popular");
+  assert.equal(car.name, "Carro");
   assert.equal(car.sourceLabel, "Fiat Mobi");
   assert.equal(txt.sourceText(car), "Fiat Mobi · car.blog.br");
   assert.ok(COMMON.has("tam-115"));
-  assert.deepEqual(txt.withArticle("de", car), { article: "do", name: "carro popular" });
+  assert.deepEqual(txt.withArticle("de", car), { article: "do", name: "carro" });
   const plain = ITEMS.find((i) => i.id === "tam-044");
   assert.equal(plain.sourceLabel, undefined);
   assert.ok(!txt.sourceText(plain).includes("·"));
@@ -400,5 +400,57 @@ ok("Y2 limites do x: o centro fica entre m e a largura − m; área estreita, no
     const v = s.dragX(x, 52, 800);
     assert.ok(v >= 52 && v <= 748, String(v));
   }
+});
+ok("13 (celular), M1: rótulo curto da régua (até 4 letras, \"k\" a partir de 1000 m) e 24 px entre marcas", () => {
+  assert.deepEqual([0.2, 1, 1.2, 60, 500, 1000, 1500, 10000].map(txt.rulerShort), ["0,20", "1", "1,2", "60", "500", "1k", "1,5k", "10k"]);
+  for (let m = 0.1; m < 20000; m *= 1.13) for (const v of ruler.marksOf(ruler.stepFor(272 / m, 32), m, 272 / m, 418)) assert.ok(txt.rulerShort(v).length <= 4, txt.rulerShort(v));
+  assert.equal(ruler.MARK_MIN, 24);
+  for (let k = 0.2; k < 3000; k *= 1.07) assert.ok(ruler.stepFor(k, ruler.MARK_GAP.phone) * k >= ruler.MARK_MIN);
+  assert.match(txt.SCALE_TEXT.notToScale, /^Não à escala$/);
+});
+ok("14, A3 e C: nome só com o nome (sem parênteses, medida nem código de modelo na frente) e sem nome repetido; ombro, máximo e referência por id", () => {
+  const MEASURE = /\d\s*(m|L|cm|polegadas)\b|polegadas/;
+  // código de modelo na frente: "XXXG-00W0 Wing Gundam Zero", "OZ-13MS Gundam Epyon"; "VF-1 Valkyrie" e "Gundam RX-78-2" são o nome
+  const CODE = /^[A-Z]{4,}-|^[A-Z]+-\d+[A-Z]+\w* /;
+  for (const r of raw) assert.ok(!/[()]/.test(r.nome) && !MEASURE.test(r.nome) && !CODE.test(r.nome), r.nome);
+  const names = raw.map((r) => r.nome);
+  // C1 revisto: a de 93 m (tam-054) saiu; tam-123 é só "Estátua da Liberdade" e segue medida sem pedestal
+  assert.ok(!raw.some((r) => r.id === "tam-054") && raw.find((r) => r.id === "tam-123").nome === "Estátua da Liberdade");
+  assert.ok(ITEMS.find((i) => i.id === "tam-123").noBase && txt.measureLabel(ITEMS.find((i) => i.id === "tam-123")) === "altura sem pedestal");
+  assert.equal(new Set(names).size, names.length, "nome repetido");
+  // C2: a Valkyrie fica só em Battroid
+  assert.ok(!raw.some((r) => r.id === "tam-030") && raw.find((r) => r.id === "tam-029").nome === "VF-1 Valkyrie");
+  // o que o nome dizia continua valendo (A4: a medida e o papel não mudam)
+  const by = (id) => ITEMS.find((i) => i.id === id);
+  assert.deepEqual(["tam-110", "tam-114", "tam-118", "tam-135"].map((id) => by(id).shoulder), [true, true, true, true]);
+  assert.deepEqual(["tam-120", "tam-121", "tam-128", "tam-139"].map((id) => by(id).maximum), [true, true, true, true]);
+  assert.deepEqual(["tam-058", "tam-059", "tam-136"].map((id) => by(id).role), ["reference", "reference", "reference"]);
+  assert.deepEqual(["tam-153", "tam-055", "tam-060", "tam-157"].map((id) => by(id).name), ["Ônibus de dois andares", "Big Ben", "Estátua do Gundam", "Mt. Lady"]);
+  // A1: as frases continuam com artigo e gênero certos
+  assert.deepEqual(txt.withArticle("para", by("tam-059")), { article: "para a", name: "pessoa" });
+  assert.deepEqual(txt.withArticle("de", by("tam-060")), { article: "da", name: "estátua do Gundam" });
+});
+ok("14, A1 (QA 22/12): PLURAL, COMMON e SHORT batem com os nomes do itens.json", () => {
+  const name = Object.fromEntries(raw.map((r) => [r.id, r.nome]));
+  const words = (x) => x.split(" ").length;
+  const letters = (x) => x.toLowerCase().split(/[\s-]+/).filter((w) => /\p{L}/u.test(w));
+  for (const id of [...FEMININE, ...COMMON, ...Object.keys(PLURAL), ...Object.keys(SHORT), ...Object.keys(SHORT_PLURAL)]) assert.ok(name[id], `${id} não existe`);
+  // o plural não traz palavra a mais que o nome (era "gatos domésticos" com o nome "Gato")
+  for (const [id, plural] of Object.entries(PLURAL)) assert.ok(words(plural) <= words(name[id]), `${name[id]} -> ${plural}`);
+  for (const [id, plural] of Object.entries(SHORT_PLURAL)) assert.ok(plural.length <= PLURAL[id].length, `${PLURAL[id]} -> ${plural}`);
+  // o curto é mais curto que o nome e só usa pedaços dele (era "T. rex Sue" com o nome "Tiranossauro"); número escrito vale ("2" = "dois")
+  for (const [id, short] of Object.entries(SHORT)) {
+    assert.ok(short.length < name[id].length, `${name[id]} -> ${short}`);
+    for (const w of letters(short)) assert.ok(name[id].toLowerCase().includes(w.replace(/\.$/, "")), `${name[id]} -> ${short}`);
+  }
+  // nome comum (minúsculo no meio da frase): sem número de modelo (era "do cessna 172"); os bichos são comuns, menos a raça São Bernardo
+  for (const id of COMMON) assert.ok(!/\d/.test(name[id]), name[id]);
+  for (const r of raw) if (r.categoria === "bichos" && r.id !== "tam-114") assert.ok(COMMON.has(r.id), r.nome);
+  const by = (id) => ITEMS.find((i) => i.id === id);
+  assert.deepEqual(["tam-150", "tam-115", "tam-117"].map((id) => txt.pluralOf(by(id))), ["gatos", "carros", "caminhões"]);
+  assert.deepEqual(txt.withArticle("de", by("tam-122")), { article: "do", name: "Cessna 172" });
+  assert.deepEqual(txt.withArticle("o", by("tam-152")), { article: "o", name: "tiranossauro" });
+  assert.equal(txt.shortName(by("tam-152")), "Tiranossauro");
+  assert.equal(txt.questionOf({ mode: "empilhar", target: by("tam-044"), small: by("tam-150") }).join(""), "Quantos gatos empilhados dão um Lucario?");
 });
 console.log(`check-scale: ${n} testes ok`);

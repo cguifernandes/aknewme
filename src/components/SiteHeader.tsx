@@ -23,7 +23,10 @@ import StatsDialog from "./StatsDialog";
  * o projeto, Seguir no X e, no rodapé, Sair (com conta) | Termos e Privacidade (login-duelo/09-menu-perfil.md). No celular a sequência fica só no círculo e Duelos
  * passa para dentro do Menu. As janelas (Como jogar, Estatísticas, Duelos, Meu perfil) abrem pelo Menu.
  */
-export default function SiteHeader() {
+export default function SiteHeader({ floating = false }: {
+  /** no celular deitado (variante `land`), só o Menu, fixo no canto de cima à direita (specs/tamanho/13, M4) */
+  floating?: boolean;
+} = {}) {
   const path = usePathname();
   const home = path === "/";
   const howTo = useRef<DialogHandle>(null);
@@ -67,8 +70,8 @@ export default function SiteHeader() {
   return (
     // Linha de altura fixa (40px, a dos botões): a sequência só aparece depois de ler o localStorage e não empurra a página.
     // z-50: o Menu aberto fica acima do conteúdo da página e dos botões fixos (z-40).
-    <header className="relative z-50 box-content flex min-h-10 items-center justify-between gap-2 py-[clamp(0.75rem,2.5vh,2rem)] short:py-2">
-      <Logo className="shrink-0" />
+    <header className={`relative z-50 box-content flex min-h-10 items-center justify-between gap-2 py-[clamp(0.75rem,2.5vh,2rem)] short:py-2 ${floating ? "land:fixed land:top-2 land:right-2 land:min-h-0 land:py-0" : ""}`}>
+      <Logo className={`shrink-0 ${floating ? "land:hidden" : ""}`} />
       <div className="flex items-center gap-1.5 sm:gap-2">
         {home && <StreakBadge />}
         {/* a janela Duelos em todas as páginas ("Ver placar" abre nela sem navegar); o botão só na home */}

@@ -15,7 +15,7 @@ const short = (id: ThemeId, label: string) => (id === "all" ? "Todos" : label);
 export default function ThemeSelect({ value, onChange, locked }: { value: ThemeId; onChange: (id: ThemeId) => void; locked: boolean }) {
   const current = THEMES.find((t) => t.id === value) ?? THEMES[0];
   return (
-    <label className="block text-[9px] font-bold tracking-wide text-lavender uppercase md:text-[11px]">
+    <label className="block text-[11px] font-bold tracking-wide text-lavender uppercase max-md:tracking-normal">
       Tema
       <span
         className={`relative mt-0.5 flex w-fit items-center gap-1.5 rounded-full bg-lime py-0.5 pr-2 pl-2.5 text-xs font-extrabold whitespace-nowrap text-ink normal-case has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white md:py-1 md:pr-2.5 md:pl-3 md:text-sm ${

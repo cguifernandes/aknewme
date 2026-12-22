@@ -270,7 +270,7 @@
     },
     {
       "id": "tam-023",
-      "nome": "XXXG-00W0 Wing Gundam Zero",
+      "nome": "Wing Gundam Zero",
       "serie": "Mobile Suit Gundam",
       "categoria": "mecha",
       "metros": 16.7,
@@ -282,7 +282,7 @@
     },
     {
       "id": "tam-024",
-      "nome": "XXXG-01D Gundam Deathscythe",
+      "nome": "Gundam Deathscythe",
       "serie": "Mobile Suit Gundam",
       "categoria": "mecha",
       "metros": 16.3,
@@ -294,7 +294,7 @@
     },
     {
       "id": "tam-025",
-      "nome": "OZ-13MS Gundam Epyon",
+      "nome": "Gundam Epyon",
       "serie": "Mobile Suit Gundam",
       "categoria": "mecha",
       "metros": 17.4,
@@ -342,7 +342,7 @@
     },
     {
       "id": "tam-029",
-      "nome": "VF-1 Valkyrie (modo Battroid)",
+      "nome": "VF-1 Valkyrie",
       "serie": "Macross",
       "categoria": "mecha",
       "metros": 12.68,
@@ -350,18 +350,6 @@
       "confianca": "wiki de fã",
       "silhueta": "mecha",
       "nota": "Modo humanoide.",
-      "medida": "altura"
-    },
-    {
-      "id": "tam-030",
-      "nome": "VF-1 Valkyrie (modo caça)",
-      "serie": "Macross",
-      "categoria": "mecha",
-      "metros": 3.84,
-      "fonte": "https://macross.anime.net/mecha/united_nations/variable/vf1/index.html",
-      "confianca": "wiki de fã",
-      "silhueta": "largo",
-      "nota": "Altura total no modo caça.",
       "medida": "altura"
     },
     {
@@ -641,20 +629,8 @@
       "medida": "altura"
     },
     {
-      "id": "tam-054",
-      "nome": "Estátua da Liberdade",
-      "serie": "Mundo real",
-      "categoria": "objeto",
-      "metros": 93,
-      "fonte": "https://www.nps.gov/stli/learn/statue-of-liberty-facts.htm",
-      "confianca": "oficial",
-      "silhueta": "alto",
-      "nota": "Do chão à ponta da tocha (92,99 m). A estátua sozinha tem 46,05 m.",
-      "medida": "altura"
-    },
-    {
       "id": "tam-055",
-      "nome": "Big Ben (Torre Elizabeth)",
+      "nome": "Big Ben",
       "serie": "Mundo real",
       "categoria": "objeto",
       "metros": 96,
@@ -690,7 +666,7 @@
     },
     {
       "id": "tam-058",
-      "nome": "Ônibus urbano de 12 m",
+      "nome": "Ônibus urbano",
       "serie": "Mundo real",
       "categoria": "objeto",
       "metros": 12,
@@ -702,7 +678,7 @@
     },
     {
       "id": "tam-059",
-      "nome": "Pessoa de 1,70 m",
+      "nome": "Pessoa",
       "serie": "Mundo real",
       "categoria": "referência",
       "metros": 1.7,
@@ -714,7 +690,7 @@
     },
     {
       "id": "tam-060",
-      "nome": "Estátua Gundam em Yokohama",
+      "nome": "Estátua do Gundam",
       "serie": "Mundo real",
       "categoria": "objeto",
       "metros": 18,
@@ -752,7 +728,7 @@
     },
     {
       "id": "tam-106",
-      "nome": "Geladeira duplex de 415 L",
+      "nome": "Geladeira",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "casa",
@@ -791,7 +767,7 @@
     },
     {
       "id": "tam-110",
-      "nome": "Cavalo (no ombro)",
+      "nome": "Cavalo",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -804,7 +780,7 @@
     },
     {
       "id": "tam-111",
-      "nome": "Piano vertical",
+      "nome": "Piano",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "instrumento",
@@ -817,7 +793,7 @@
     },
     {
       "id": "tam-112",
-      "nome": "Caixa d'água de 1.000 L",
+      "nome": "Caixa d'água",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "casa",
@@ -830,7 +806,7 @@
     },
     {
       "id": "tam-114",
-      "nome": "São Bernardo (no ombro)",
+      "nome": "São Bernardo",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -843,7 +819,7 @@
     },
     {
       "id": "tam-115",
-      "nome": "Carro popular",
+      "nome": "Carro",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "veículos",
@@ -870,7 +846,7 @@
     },
     {
       "id": "tam-117",
-      "nome": "Caminhão leve",
+      "nome": "Caminhão",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "veículos",
@@ -883,7 +859,7 @@
     },
     {
       "id": "tam-118",
-      "nome": "Elefante-africano (no ombro)",
+      "nome": "Elefante-africano",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -896,7 +872,7 @@
     },
     {
       "id": "tam-119",
-      "nome": "Orca macho",
+      "nome": "Orca",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -909,7 +885,7 @@
     },
     {
       "id": "tam-120",
-      "nome": "Baleia-jubarte (máximo)",
+      "nome": "Baleia-jubarte",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -922,7 +898,7 @@
     },
     {
       "id": "tam-121",
-      "nome": "Girafa (máximo)",
+      "nome": "Girafa",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -935,7 +911,7 @@
     },
     {
       "id": "tam-122",
-      "nome": "Avião Cessna 172",
+      "nome": "Cessna 172",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "veículos",
@@ -948,7 +924,7 @@
     },
     {
       "id": "tam-123",
-      "nome": "Estátua da Liberdade (sem pedestal)",
+      "nome": "Estátua da Liberdade",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "monumento",
@@ -961,7 +937,7 @@
     },
     {
       "id": "tam-128",
-      "nome": "Baleia-azul (máximo)",
+      "nome": "Baleia-azul",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -974,7 +950,7 @@
     },
     {
       "id": "tam-129",
-      "nome": "Boeing 737-800",
+      "nome": "Boeing 737",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "veículos",
@@ -1052,7 +1028,7 @@
     },
     {
       "id": "tam-135",
-      "nome": "Pastor-alemão macho (no ombro)",
+      "nome": "Pastor-alemão",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -1065,7 +1041,7 @@
     },
     {
       "id": "tam-136",
-      "nome": "Roda de bicicleta de 26 polegadas",
+      "nome": "Roda de bicicleta",
       "artigo": "a",
       "serie": "Mundo real",
       "categoria": "objeto",
@@ -1104,7 +1080,7 @@
     },
     {
       "id": "tam-139",
-      "nome": "Tubarão-branco (máximo estimado)",
+      "nome": "Tubarão-branco",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -1169,7 +1145,7 @@
     },
     {
       "id": "tam-146",
-      "nome": "Kaiju No. 10 (forma gigante)",
+      "nome": "Kaiju No. 10",
       "artigo": "o",
       "serie": "Kaiju No. 8",
       "categoria": "criatura",
@@ -1182,7 +1158,7 @@
     },
     {
       "id": "tam-150",
-      "nome": "Gato doméstico",
+      "nome": "Gato",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -1208,7 +1184,7 @@
     },
     {
       "id": "tam-152",
-      "nome": "Tiranossauro Sue (esqueleto do Field Museum)",
+      "nome": "Tiranossauro",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "bichos",
@@ -1221,7 +1197,7 @@
     },
     {
       "id": "tam-153",
-      "nome": "Ônibus de dois andares (AEC Routemaster)",
+      "nome": "Ônibus de dois andares",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "veículos",
@@ -1234,7 +1210,7 @@
     },
     {
       "id": "tam-154",
-      "nome": "Farol da Barra (Salvador)",
+      "nome": "Farol da Barra",
       "artigo": "o",
       "serie": "Mundo real",
       "categoria": "prédio",
@@ -1271,7 +1247,7 @@
     },
     {
       "id": "tam-157",
-      "nome": "Mt. Lady (forma gigante)",
+      "nome": "Mt. Lady",
       "serie": "My Hero Academia",
       "categoria": "personagem",
       "metros": 20.62,

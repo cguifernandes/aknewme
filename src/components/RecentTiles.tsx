@@ -14,14 +14,15 @@ export default function RecentTiles({ results, first = 0, phoneMax }: { results:
   if (!results.length) return null;
   return (
     <>
-      <span className="mr-1 text-sm font-bold whitespace-nowrap text-ink max-md:text-xs">{RECENT_LABEL}</span>
+      {/* no celular deitado (o Tamanho, com phoneMax), a linha fica na coluna de 280 px ao lado de "Fontes": o rótulo vira só para leitor de tela */}
+      <span className={`mr-1 text-sm font-bold whitespace-nowrap text-ink max-md:text-xs ${phoneMax !== undefined ? "land:sr-only" : ""}`}>{RECENT_LABEL}</span>
       {results.map((ok, i) => (
         <span
           key={first + i}
           role="img"
           aria-label={ok ? "Acertou" : "Errou"}
-          className={`flex size-6 shrink-0 animate-pop items-center justify-center rounded-md text-xs text-ink max-md:size-5 max-md:text-[10px] ${TILE_BG[ok ? "🟩" : "🟥"]} ${
-            phoneMax !== undefined && i < results.length - phoneMax ? "max-sm:hidden" : ""
+          className={`flex size-6 shrink-0 animate-pop items-center justify-center rounded-md text-xs land:size-5 land:text-[10px] text-ink max-md:size-5 max-md:text-[10px] ${TILE_BG[ok ? "🟩" : "🟥"]} ${
+            phoneMax !== undefined && i < results.length - phoneMax ? "max-sm:hidden land:hidden" : ""
           }`}
         >
           <Icon icon={ok ? faCheck : faXmark} />

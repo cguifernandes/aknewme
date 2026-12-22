@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Size } from "@/lib/scale";
 
 // Medidas e movimento do quadro de /scale, comuns aos 3 modos (specs/tamanho/08).
@@ -12,6 +12,14 @@ export const GROW_MS = 1200;
 export const LIVE_MS = 150;
 /** Abaixo disso a silhueta vira um traço */
 export const MIN_PX = 6;
+/** No celular, na revelação do Cravar, a silhueta menor fica com pelo menos isto e ganha o aviso "Não à escala" (specs/tamanho/13, M1.3) */
+export const PHONE_FLOOR_PX = 24;
+/** Abaixo disto a silhueta não tem tracejado nem linhas internas, só o contorno de fora (M2 e M8) */
+export const SMALL_PX = 120;
+/** Qual é maior?, no celular: a perdedora escolhida (o erro) nunca fica com menos que isto de altura (M3.2 e P3) */
+export const LOSER_FLOOR_PX = 72;
+/** Empilhar, no celular: a largura mínima do desenho da pilha (M9) */
+export const STACK_MIN_W = 28;
 
 /** A alça de tamanho (08, Z6): círculo de 24 px no canto de cima à direita da caixa, área de toque de 44 px */
 export const GRAB_PX = 24;
@@ -87,6 +95,22 @@ export function useLogAnim(target: number, ms: number) {
   }, [target, ms]);
   return ms ? v : target;
 }
+
+const watchOf = (query: string) => (cb: () => void) => {
+  const q = matchMedia(query);
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+const NARROW = "(max-width: 1023.98px)";
+const watchNarrow = watchOf(NARROW);
+/** Abaixo de `lg` (o celular e o deitado): os pisos de tamanho da specs/tamanho/13 valem só aqui. No servidor, false */
+export const useNarrow = () => useSyncExternalStore(watchNarrow, () => matchMedia(NARROW).matches, () => false);
+/** O celular deitado (specs/tamanho/13, M4): a mesma conta da variante `land` do globals.css */
+const LAND = "(orientation: landscape) and (max-height: 500px)";
+const watchLand = watchOf(LAND);
+export const useLand = () => useSyncExternalStore(watchLand, () => matchMedia(LAND).matches, () => false);
+/** No deitado, a barra do quadro vai para a coluna da direita (M4), neste lugar do ScaleGame */
+export const SIDE_PANEL_ID = "scale-side-panel";
 
 export type Plot = {
   /** a área acima do chão, à direita da faixa da régua (se houver) */

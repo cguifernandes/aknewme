@@ -33,7 +33,7 @@ const WAVE_BARS = [
 /** Prévia de cada modo no card (anima no hover do card). */
 const PREVIEWS: Record<GameMode, React.ReactNode> = {
   emoji: (
-    <div className="flex w-full max-w-sm items-center justify-evenly text-[clamp(2.25rem,5vh,3rem)] leading-none">
+    <div className="flex w-full max-w-sm items-center justify-evenly text-[clamp(2.25rem,5vh,3rem)] leading-none land:text-[clamp(36px,5vw,56px)]">
       {["🦊", "🍥", "🍜", "🥷"].map((e, i) => (
         <span
           key={e}

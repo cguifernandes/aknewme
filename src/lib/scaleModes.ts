@@ -23,8 +23,36 @@ import {
 
 export const MODES = ["cravar", "maior", "empilhar"] as const;
 export type Mode = (typeof MODES)[number];
-/** `?modo=` da URL; valor desconhecido abre o Cravar */
-export const modeOf = (q: string | null): Mode => MODES.find((m) => m === q) ?? "cravar";
+/** AD1 (specs/tamanho/08): o valor de `?mode=` na URL; as chaves internas (recorde, partidas salvas) continuam as de MODES (AD5) */
+export const MODE_PARAM = { cravar: "guess", maior: "compare", empilhar: "stack" } as const satisfies Record<Mode, string>;
+/** `?mode=` da URL (ou o antigo `?modo=`, AD3); valor desconhecido abre o Cravar */
+export const modeOf = (q: string | null): Mode => MODES.find((m) => m === q || MODE_PARAM[m] === q) ?? "cravar";
+
+/**
+ * AD3/AD4: a query de /scale na forma nova. Com `m`, põe `?mode=` desse modo; sem, só traduz o que veio no formato antigo
+ * (`?modo=` vira `?mode=`, `?novos=` vira `?new=`). Os outros parâmetros (ex.: `?video=1`) ficam. Devolve "" ou "?...".
+ */
+export function scaleQuery(search: string, m?: Mode): string {
+  const p = new URLSearchParams(search);
+  const legacy = p.get("modo");
+  const mode = m || legacy !== null ? MODE_PARAM[m ?? modeOf(p.get("mode") ?? legacy)] : null;
+  const rename: Record<string, string> = { modo: "mode", novos: "new" };
+  const out = new URLSearchParams();
+  // na ordem em que vieram, cada chave uma vez: o nome antigo vira o novo no mesmo lugar
+  for (const [key, value] of p) {
+    const k = rename[key] ?? key;
+    if (out.has(k)) continue;
+    out.set(k, k === "mode" && mode ? mode : k === "new" ? (p.get("new") ?? value) : value);
+  }
+  if (mode && !out.has("mode")) out.set("mode", mode);
+  const s = out.toString();
+  return s ? `?${s}` : "";
+}
+/** AD4: modo de teste das figuras novas, `?new=1` (o antigo `?novos=1` ainda vale) */
+export const testingNewIn = (search: string): boolean => {
+  const p = new URLSearchParams(search);
+  return (p.get("new") ?? p.get("novos")) === "1";
+};
 
 export type CravarRound = { mode: "cravar"; target: ScaleItem; reference: ScaleItem };
 /** `pair` na ordem da tela: esquerda, direita */
@@ -51,11 +79,12 @@ const ratio = (a: ScaleItem, b: ScaleItem) => Math.max(a.meters / b.meters, b.me
 // --- Qual é maior? ---------------------------------------------------------------
 
 /**
- * Diferença entre os dois (08, Z3: pares menos óbvios): 1,5 a 4× (sequência 0 a 4), 1,25 a 2,5× (5 a 9) e 1,1 a 1,6× (10 ou mais).
- * O alargamento (`widenGap`) para no mesmo `MAX_RATIO` do Cravar (4×, 10-pares-mais-perto.md, P1).
+ * Diferença entre os dois (14, B3): 1,3 a 3× (sequência 0 a 4), 1,2 a 2× (5 a 9) e 1,1 a 1,5× (10 ou mais).
+ * O alargamento (`widenGap`) para no mesmo `MAX_RATIO` do Cravar (3×, spec 14, B1).
  */
 export const gapOf = (streak: number): { min: number; max: number } =>
-  streak <= 4 ? { min: 1.5, max: 4 } : streak <= 9 ? { min: 1.25, max: 2.5 } : { min: 1.1, max: 1.6 };
+  // 14, B3: mais perto (era 1,5–4×, 1,25–2,5× e 1,1–1,6×)
+  streak <= 4 ? { min: 1.3, max: 3 } : streak <= 9 ? { min: 1.2, max: 2 } : { min: 1.1, max: 1.5 };
 /** Sem par na faixa: alarga aos poucos (o piso desce 5% e o teto sobe 25% por vez, até 1,05× e `MAX_RATIO`) */
 export const widenGap = ({ min, max }: { min: number; max: number }, k: number) => ({
   min: Math.max(1.05, min / 1.05 ** k),
@@ -96,14 +125,15 @@ export const compareResult = (pair: [ScaleItem, ScaleItem], chosen: string): Rou
 
 // --- Empilhar --------------------------------------------------------------------
 
-/** 3 a 30 (08, R1): os atalhos vão até 20, e a unidade precisa aparecer ao lado do alvo */
+/** 5 a 30 (08, R1; o mínimo era 3, 14, B4): os atalhos vão até 20, e a unidade precisa aparecer ao lado do alvo */
 export const MAX_COPIES = 30;
 export const STACK_PRESETS = [5, 10, 15, 20] as const;
 /** Diferença que ainda é "Quase" */
 export const NEAR_COPIES = 2;
 /** Quantas cópias de `small` igualam `target`, no inteiro mais próximo */
 export const copiesOf = (r: Pick<StackRound, "target" | "small">) => Math.round(r.target.meters / r.small.meters);
-export const MIN_COPIES = 3;
+/** 14, B4: 3 e 4 cópias se contam de olho */
+export const MIN_COPIES = 5;
 /** O número certo vale 100; até 2 de diferença, 50; mais que isso custa 1 vida */
 export function stackResult(n: number, real: number): RoundResult {
   const off = Math.abs(n - real);
@@ -112,7 +142,7 @@ export function stackResult(n: number, real: number): RoundResult {
 /** O inteiro mais próximo erra no máximo isto: 2,42 não vira 2, nem 3,5 vira 4 */
 const MAX_ROUNDING = 0.1;
 /**
- * Pode empilhar: é do outro mundo (W3), tem plural em articles.ts e silhueta, cabe de 3 a 30 vezes, a conta fecha perto
+ * Pode empilhar: é do outro mundo (W3), tem plural em articles.ts e silhueta, cabe de 5 a 30 vezes, a conta fecha perto
  * de um inteiro, e os dois são medidos em pé: a pilha sobe, e a régua é vertical
  */
 export function smallsOf(target: ScaleItem, items: readonly ScaleItem[]): ScaleItem[] {
@@ -124,7 +154,7 @@ export function smallsOf(target: ScaleItem, items: readonly ScaleItem[]): ScaleI
 }
 /** Alvos do Empilhar: em quem alguém cabe */
 export const stackTargets = (items: readonly ScaleItem[], targets: readonly ScaleItem[]) => targets.filter((t) => smallsOf(t, items).length);
-/** Faixas da resposta: 3 a 6, 7 a 11, 12 a 16, 17 a 22, 23 a 30. Um palpite fixo acerta 5 números, então cobre uma faixa, não mais */
+/** Faixas da resposta: 5 a 6 (14, B4), 7 a 11, 12 a 16, 17 a 22, 23 a 30. Um palpite fixo acerta 5 números, então cobre uma faixa, não mais */
 const pileBand = (n: number) => [6, 11, 16, 22].filter((b) => n > b).length;
 
 /**
@@ -248,11 +278,11 @@ export function deal(mode: Mode, mem: Memory, items: readonly ScaleItem[], targe
   return d && { round: { mode, target: d.target, reference: d.reference }, mem: { ...mem, draw: d.draw } };
 }
 
-/** As 15 figuras do Z9 (specs/tamanho/08): o modo de teste `?novos=1` põe uma delas em toda rodada */
+/** As 15 figuras do Z9 (specs/tamanho/08): o modo de teste `?new=1` põe uma delas em toda rodada */
 export const NEW_FIGURES = ["130", "131", "132", "133", "134", "135", "136", "137", "138", "139", "140", "141", "143", "145", "146"].map((k) => `tam-${k}`);
 
 /**
- * Modo de teste `?novos=1` (08, Z9; só fora de produção): a rodada tem pelo menos uma figura de `focus`, como alvo ou como par.
+ * Modo de teste `?new=1` (08, Z9; só fora de produção): a rodada tem pelo menos uma figura de `focus`, como alvo ou como par.
  * Vão primeiro as que ainda não saíram no ciclo (`shown`, a ordem em que saíram); todas saíram, recomeça pela mais antiga. As
  * regras do modo continuam: a figura entra só no papel que a regra deixa (Qual é maior?: só alvos, um de cada mundo, com o
  * alargamento de sempre; Empilhar: só quem mede em pé empilha; Cravar: sem os de tamanho de gente como alvo). Se a regra não deixa,

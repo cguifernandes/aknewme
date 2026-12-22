@@ -1299,3 +1299,51 @@ Dev: trocar só o `thumb` do ScaleCard da home e manter o resto. Sem QA (pedido 
   - o Luffy dá um pulinho (usar o `animate-hop-once` que já existe);
   - a régua do Kaido acompanha o crescimento e termina no topo dele.
   Com movimento reduzido, nada se mexe. Ao tirar o mouse, tudo volta ao normal.
+- AC7 (dono, 16/12): o pulinho do Luffy "não combina" com o card (ele inclina 8° e sai do chão sozinho, longe da régua, enquanto o Kaido cresce). Troca: o Luffy **encolhe um pouco a partir do chão**, espelhando o Kaido: `origin-bottom`, `scale` em torno de 0,92, mesma duração e `ease-spring` do Kaido, com a régua dele junto (termina no topo dele). Os pés não saem da linha lavender. Sem pulinho e sem rotação. Movimento reduzido: nada se mexe. O resto do AC6 fica igual. Sem QA (pedido do dono no AC).
+
+## AD — Endereço do Tamanho em inglês (dono, 16/12)
+
+Regra do projeto: textos em português, endereços em inglês. Hoje o modo vai na URL como `?modo=cravar|maior|empilhar`.
+
+- AD1. O parâmetro passa a ser **`?mode=`**, com os valores **`guess`** (Cravar), **`compare`** (Qual é maior?) e **`stack`** (Empilhar). Ex.: `/scale?mode=compare`. Os nomes na tela não mudam.
+- AD2. Vale em todo lugar: leitura no servidor (`src/app/scale/page.tsx`), troca de modo (`history.replaceState` em `ScaleGame.tsx`), link do texto de compartilhar (`ScaleEnd.tsx`) e qualquer outro link para `/scale` com modo.
+- AD3. Links antigos continuam abrindo o modo certo: `?modo=cravar|maior|empilhar` é aceito na leitura, e a URL é reescrita para a forma nova (`?mode=...`) na primeira troca ou ao montar. Valor desconhecido continua abrindo o Cravar.
+- AD4. O modo de teste `?novos=1` vira **`?new=1`** (o antigo continua aceito). `?video=1` fica igual.
+- AD5. O recorde e as partidas salvas no aparelho não podem se perder: as chaves internas (`cravar`, `maior`, `empilhar`) podem continuar como estão; só a URL muda.
+- AD6. Testes em `scripts/check-scale-modes.mjs` atualizados (incluindo o link de compartilhar) e um teste novo para AD1, AD3 e AD4.
+
+## AE — Fim de partida sem "Trocar de modo" (dono, 22/12)
+
+- AE1. Na tela "Fim de partida" do Tamanho (`ScaleEnd.tsx`), **tirar o botão "Trocar de modo"**. Ficam só "Jogar de novo" (`lime`) e "Compartilhar", nessa ordem. A troca de modo continua pelas abas de modo no topo.
+- AE2. Remover o que ficar sem uso (prop `onSwitch`, texto `switchMode` em `scaleTexts.ts`, chamada em `ScaleGame.tsx`), sem mexer no resto.
+- AE3. Os 2 botões ficam centralizados e na mesma linha no computador, no celular em pé e no celular deitado (M-C1), sem quebrar texto nem sair da tela. Regras de K1 (400 ms) e K3 (foco) continuam valendo para os botões que ficam.
+- AE4. Vale para os 3 modos (Cravar, Qual é maior?, Empilhar). Testes de `scripts/` que citam o botão são ajustados.
+
+## QA: AE (22/12/2026)
+
+Testado pelo bot de QA em 22/12/2026: build de produção (cópia do projeto em `next start` na 3100; o `next dev` do dono na 3000 não foi tocado). `tsc`, `npm test` e `npm run build` passam. Partidas jogadas até o fim no navegador, nos 3 modos, em 1280×800, 1440×900, 360×780, 375×667, 390×844 e 844×390 (celular deitado), com mouse, toque e teclado de verdade (CDP). Sem prints.
+
+| Item | Resultado |
+|---|---|
+| AE1: sem "Trocar de modo" | ✓ Nenhum "Trocar de modo" na página nem em `aria-label`, nos 3 modos e 6 tamanhos. Ficam "Jogar de novo" (lime) e "Compartilhar", nessa ordem. |
+| AE3: 2 botões numa linha, centralizados | ✓ Mesma linha nas 18 combinações; centro dos 2 botões = centro do cartão (desvio 0 px); `nowrap`, sem texto cortado, sem rolagem lateral e sem rolagem vertical (altura da página = altura da tela). Ex.: 360 → 44–177 e 185–316 px; 844×390 → 121–270 e 280–427 px, altura 44 px. |
+| AE3/K1: 400 ms | ✓ Clique (computador) ou toque (celular) em "Jogar de novo" 17 a 82 ms depois de a tela aparecer é ignorado; Enter segurado (repetição) também. Depois disso, Enter e clique funcionam. |
+| AE3/K3: foco | ✗ **Celular deitado (844×390), Cravar e Empilhar:** depois de "Jogar de novo" (Enter ou clique), o foco cai no `body`, não no controle da rodada ("Seu palpite" / "Quantas unidades empilhadas"), que está visível. No "Qual é maior?" deitado e em todos os modos no computador e no celular em pé, o foco vai certo. O mesmo acontece com "Próxima" no deitado (Cravar e Empilhar), então parece ser do layout deitado, não só do fim de partida. |
+| Compartilhar | ✓ O texto não tem nome de item (ex.: "Tamanho · Cravar · 3 rodadas · 0 pts · recorde 0 / 🟥🟥🟥 / …/scale?mode=guess"). A imagem só recebe números e quadradinhos. No celular sai com o arquivo da imagem; no computador, copia. |
+| Erros no console | ✓ Nenhum. |
+
+**Reprovada pelo QA em 22/12/2026:** só o K3 no celular deitado (Cravar e Empilhar). O resto do AE passa.
+
+## QA: reteste K3 (22/12/2026)
+
+Reteste do K3 depois da correção em `Board.tsx`, que já monta a rodada nova com a barra no painel lateral quando o celular está deitado. Feito pelo bot de QA em 22/12/2026 com o build de produção (cópia em `next start` na 3100; a porta 3000 não foi usada). `tsc`, `npm test` e `npm run build` passam. Foco medido no navegador (CDP) 150, 600 e 1500 ms depois de cada ação, com celular emulado (toque e iPhone). Sem prints.
+
+| Item | Resultado |
+|---|---|
+| K3 depois de "Próxima" (Enter e clique) | ✓ 844×390, 667×375 e 375×667, nos 3 modos. O foco vai para "Seu palpite" / "Quantas unidades empilhadas" / "Escolher …"; no deitado, o controle fica no painel da direita e visível. |
+| K3 depois de "Jogar de novo" (Enter e clique) | ✓ Mesmos 3 tamanhos e 3 modos. A tela final abre com o foco em "Jogar de novo", e depois o foco vai para o controle da rodada nova, visível. |
+| Girar o celular no meio da partida | ✓ Em pé → deitado antes de responder, deitado → em pé na revelação, e em pé → deitado numa rodada nova, nos 3 modos. A barra muda de lugar (painel no deitado, quadro em pé), sem rolagem e com a altura da página igual à da tela. Depois de girar, "Próxima" ainda põe o foco no controle. Nenhum erro no console. |
+| Recarregar deitado (hidratação) | ✓ Recarregado em 844×390 no meio da partida, nos 3 modos: sem erro no console (nem de hidratação), e o controle fica no painel da direita. |
+| Regressão do AE (1280, 1440, 360, 375, 390, 844×390) | ✓ Continua igual ao teste anterior: sem "Trocar de modo", 2 botões na mesma linha e centralizados (desvio 0 px), sem quebra; K1 ignora toque/clique 21 a 82 ms depois de a tela aparecer e Enter segurado; console limpo. |
+
+**Aprovada pelo QA em 22/12/2026** (seção AE, com o K3 corrigido).

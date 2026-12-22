@@ -19,6 +19,8 @@ const RAW = json("itens.json").itens;
 const FILES = json("silhuetas.json");
 const ITEMS = s.playable(s.fromJson(RAW, FILES), false, true);
 const TARGETS = s.targetsOf(ITEMS);
+// 14, B5: o Empilhar sorteia de todo item de alvo, sem o teto de par do Cravar
+const STACK = s.stackPoolOf(ITEMS);
 // item fora do jogo (sem silhueta, como a geladeira desde 09/12) ainda serve nos testes de texto: cai na lista completa
 const by = (id) => ITEMS.find((i) => i.id === id) ?? s.fromJson(RAW, FILES).find((i) => i.id === id);
 const times = (a, b) => Math.max(a / b, b / a);
@@ -43,7 +45,7 @@ function play(mode, games, size, seed, streak = 0) {
   return Array.from({ length: games }, () => {
     mem = m.newMemory(mem);
     return Array.from({ length: size }, () => {
-      const d = m.deal(mode, mem, ITEMS, TARGETS, streak, rng);
+      const d = m.deal(mode, mem, ITEMS, mode === "empilhar" ? STACK : TARGETS, streak, rng);
       mem = d.mem;
       return d.round;
     });
@@ -99,7 +101,7 @@ ok("W1 e W3: alvo de anime em ~70% do Cravar e nos dois sentidos no Empilhar", (
   assert.ok(a("empilhar", 6) > 0.35 && a("empilhar", 6) < 0.65);
 });
 ok("sem repetir alvo na partida enquanto houver outro (Cravar e Empilhar)", () => {
-  for (const [mode, size] of [["cravar", m.cravarTargets(TARGETS).length], ["empilhar", m.stackTargets(ITEMS, TARGETS).length]])
+  for (const [mode, size] of [["cravar", m.cravarTargets(TARGETS).length], ["empilhar", m.stackTargets(ITEMS, STACK).length]])
     for (const g of play(mode, 200, size, 3)) assert.equal(new Set(g.map((r) => r.target.id)).size, size);
 });
 ok("palpite fixo e atalhos: quanto perdem vida (meta de 75%; aqui só o piso)", () => {
@@ -110,15 +112,17 @@ ok("palpite fixo e atalhos: quanto perdem vida (meta de 75%; aqui só o piso)", 
     for (let v = 0.1; v < 900; v *= 1.05) worst = [[lose(() => v), v], worst].sort((a, b) => a[0] - b[0])[0];
     const presets = [1 / 4, 1 / 2, 1, 2, 4].map((k) => [`×${k}`, lose((r) => k * r.reference.meters)]);
     console.log(`     ${size} rodadas: 1,8 m ${(100 * lose(() => 1.8)).toFixed(1)}%; melhor fixo (${worst[1].toFixed(1)} m) ${(100 * worst[0]).toFixed(1)}%; ${presets.map(([l, x]) => `${l} ${(100 * x).toFixed(1)}%`).join(", ")}`);
-    assert.ok(worst[0] >= 0.5 && presets.every((x) => x[1] >= 0.6));
+    // 14, B2: com a referência perto do alvo em 40% das rodadas, "×1" perde ~60%; o piso desce para 55%
+    assert.ok(worst[0] >= 0.5 && presets.every((x) => x[1] >= 0.55));
   }
 });
-ok("Qual é maior?: mesmo eixo, diferença conforme a sequência (Z3: 1,5–4×, 1,25–2,5×, 1,1–1,6×), resposta dos dois lados", () => {
-  assert.deepEqual([0, 4, 5, 9, 10, 50].map((x) => m.gapOf(x)), [...Array(2).fill({ min: 1.5, max: 4 }), ...Array(2).fill({ min: 1.25, max: 2.5 }), ...Array(2).fill({ min: 1.1, max: 1.6 })]);
+ok("Qual é maior?: mesmo eixo, diferença conforme a sequência (14, B3: 1,3–3×, 1,2–2×, 1,1–1,5×), resposta dos dois lados", () => {
+  assert.deepEqual([0, 4, 5, 9, 10, 50].map((x) => m.gapOf(x)), [...Array(2).fill({ min: 1.3, max: 3 }), ...Array(2).fill({ min: 1.2, max: 2 }), ...Array(2).fill({ min: 1.1, max: 1.5 })]);
   // sem par na faixa, alarga aos poucos, sem passar de 1,05× nem do MAX_RATIO
-  assert.deepEqual(m.widenGap({ min: 1.1, max: 1.6 }, 0), { min: 1.1, max: 1.6 });
-  assert.ok(m.widenGap({ min: 1.1, max: 1.6 }, 1).min < 1.1 && m.widenGap({ min: 1.1, max: 1.6 }, 1).max > 1.6);
-  assert.deepEqual(m.widenGap({ min: 1.5, max: 4 }, 50), { min: 1.05, max: s.MAX_RATIO });
+  assert.deepEqual(m.widenGap({ min: 1.1, max: 1.5 }, 0), { min: 1.1, max: 1.5 });
+  assert.ok(m.widenGap({ min: 1.1, max: 1.5 }, 1).min < 1.1 && m.widenGap({ min: 1.1, max: 1.5 }, 1).max > 1.5);
+  assert.deepEqual(m.widenGap({ min: 1.3, max: 3 }, 50), { min: 1.05, max: s.MAX_RATIO });
+  assert.equal(s.MAX_RATIO, 3);
   for (const streak of [0, 7, 12]) {
     const games = play("maior", 800, 12, streak + 1, streak);
     const list = games.flat().map((r) => r.pair);
@@ -183,18 +187,19 @@ ok("I2: cada peça encosta na de baixo: direto, ou espelhada quando o pé não c
   // alto em x = 10 e pé em x = 80: a de cima, espelhada e 10 px para a esquerda, tem o pé em 100 − 80 − 10 = 10
   assert.deepEqual(v("M10 0L20 50L80 100L5 50Z"), { top: 0, bottom: 100, flip: true, dx: -10 });
 });
-ok("Empilhar: de 3 a 30, arredondamento até 10%, os dois em pé, quantidades espalhadas, ninguém empilha demais", () => {
+ok("Empilhar: de 5 a 30 (14, B4), arredondamento até 10%, os dois em pé, quantidades espalhadas, ninguém empilha demais", () => {
   const list = play("empilhar", 1200, 10, 5).flat();
   for (const r of list) {
     const c = m.copiesOf(r);
-    assert.ok(Number.isInteger(c) && c >= 3 && c <= 30);
+    assert.ok(Number.isInteger(c) && c >= m.MIN_COPIES && c <= 30);
+    assert.equal(m.MIN_COPIES, 5);
     const exact = r.target.meters / r.small.meters;
     assert.ok(Math.abs(c / exact - 1) <= 0.1 + 1e-9, `${r.target.name} ÷ ${r.small.name} = ${exact}`);
     assert.ok(!s.isWide(r.small) && !s.isWide(r.target));
     assert.ok(r.small.id in PLURAL && r.small.silhouette);
   }
-  const bands = [[3, 6], [7, 11], [12, 16], [17, 22], [23, 30]].map(([a, b]) => share(list, (r) => m.copiesOf(r) >= a && m.copiesOf(r) <= b));
-  console.log(`     alvos: ${m.stackTargets(ITEMS, TARGETS).length}; respostas 3–6, 7–11, 12–16, 17–22, 23–30: ${bands.map((x) => (100 * x).toFixed(0) + "%").join(", ")}`);
+  const bands = [[5, 6], [7, 11], [12, 16], [17, 22], [23, 30]].map(([a, b]) => share(list, (r) => m.copiesOf(r) >= a && m.copiesOf(r) <= b));
+  console.log(`     alvos: ${m.stackTargets(ITEMS, STACK).length}; respostas 5–6, 7–11, 12–16, 17–22, 23–30: ${bands.map((x) => (100 * x).toFixed(0) + "%").join(", ")}`);
   assert.ok(bands.every((x) => x > 0.08));
   for (const size of [6, 10, 15]) {
     const l = play("empilhar", 9000 / size, size, size + 40).flat();
@@ -321,12 +326,12 @@ ok("G11: nem o apoio nem a frase se repetem na rodada seguinte, nos 3 modos", ()
       }
     }
 });
-ok("título (08, W5): com os nomes curtos, a pergunta mais longa cabe em 1 linha no menor tamanho, no celular de 375 (estimativa)", () => {
+ok("título (08, W5; 13, M6.1): com os nomes curtos, a pergunta mais longa cabe em 2 linhas no menor tamanho, no celular de 375 (estimativa)", () => {
   const rounds = [{ mode: "maior" }, ...TARGETS.map((target) => ({ mode: "cravar", target })), ...TARGETS.flatMap((target) => m.smallsOf(target, ITEMS).map((small) => ({ mode: "empilhar", target, small })))];
-  // 343 px úteis a 375; letra extrabold com uns 0,53 em por caractere (com espaços), no menor tamanho (TITLE_MIN de 22 px)
+  // 343 px úteis a 375; letra extrabold com uns 0,53 em por caractere (com espaços), no menor tamanho (TITLE_MIN de 22 px), em 2 linhas (90% de cada)
   const longest = Math.max(...rounds.map((r) => txt.questionOf(r, true).join("").length));
   const TITLE_MIN = Number(readFileSync(new URL("../src/components/scale/RoundTitle.tsx", import.meta.url), "utf8").match(/TITLE_MIN = ([\d.]+)/)[1]);
-  const fits = Math.floor(343 / (0.53 * 22 * TITLE_MIN));
+  const fits = Math.floor((2 * 0.9 * 343) / (0.53 * 22 * TITLE_MIN));
   console.log(`     pergunta mais longa com os nomes curtos: ${longest} letras; cabem ~${fits} a ${(22 * TITLE_MIN).toFixed(1)} px`);
   for (const r of rounds) assert.ok(txt.questionOf(r, true).join("").length <= fits, txt.questionOf(r, true).join(""));
   assert.equal(txt.questionOf({ mode: "empilhar", target: by("tam-020"), small: by("tam-059") }, true).join(""), "Quantas pessoas empilhadas dão um Unicorn?");
@@ -344,7 +349,7 @@ ok("rótulos: \"altura no ombro\", \"comprimento máximo\", plural e quantos/qua
   assert.equal(txt.measureLabel(by("tam-123")), "altura sem pedestal");
   assert.deepEqual(txt.withArticle("para", by("tam-123")), { article: "para a", name: "Estátua da Liberdade" });
   assert.equal(txt.copiesText(23, by("tam-045")), "23 Pikachus");
-  assert.equal(txt.copiesText(1, by("tam-106")), "1 geladeira duplex de 415 L");
+  assert.equal(txt.copiesText(1, by("tam-106")), "1 geladeira");
   assert.deepEqual([by("tam-106"), by("tam-045"), by("tam-059")].map(txt.howMany), ["Quantas", "Quantos", "Quantas"]);
   for (const id of [...Object.keys(PLURAL), ...COMMON]) assert.ok(RAW.some((i) => i.id === id), id);
   assert.equal(txt.confidenceLabel("órgão oficial (NOAA), valor máximo"), "Órgão oficial");
@@ -394,10 +399,10 @@ ok("I6: sem parêntese no título e nos botões; ele fica na pílula (as frases 
 });
 ok("I7: a pílula não repete o número do nome", () => {
   const pill = (id) => [txt.pillName(by(id), "1 m"), txt.pillSize(by(id))];
-  assert.deepEqual(pill("tam-059"), ["Pessoa", "1,70 m"]);
+  assert.deepEqual(pill("tam-059"), ["Pessoa", "1,7 m"]); // 14, A: a altura saiu do nome; a pílula usa o formato da tela
   assert.deepEqual(pill("tam-058"), ["Ônibus urbano", "12 m"]);
   assert.deepEqual(pill("tam-045"), ["Pikachu", "0,40 m"]);
-  assert.equal(txt.pillName(by("tam-059"), "", true), "Pessoa de 1,70 m");
+  assert.equal(txt.pillName(by("tam-059"), "", true), "Pessoa");
   for (const i of ITEMS) for (const short of [false, true]) assert.ok(!/\d\s*m\b/.test(txt.pillName(i, "?", short)), i.name);
 });
 // a barra mostra o veredito e, ao lado, o apoio: lidos juntos, cada um fecha com pontuação
@@ -534,7 +539,7 @@ ok("L6: todo texto visível do modo começa com maiúscula (exceções: número,
   };
   for (const t of TARGETS) for (const k of [0.3, 0.9, 1, 1.1, 1.6, 2, 3]) lines(`Cravar ${t.name}`, p.cravarLines(t, t.meters * k));
   for (let i = 1; i < TARGETS.length; i++) for (const hit of [true, false]) lines("Qual é maior?", p.compareLines([TARGETS[i - 1], TARGETS[i]], hit));
-  for (const target of m.stackTargets(ITEMS, TARGETS))
+  for (const target of m.stackTargets(ITEMS, STACK))
     for (const small of m.smallsOf(target, ITEMS)) {
       const round = { mode: "empilhar", target, small };
       const real = m.copiesOf(round);
@@ -602,9 +607,32 @@ ok("modo da URL, recorde separado por modo e compartilhar sem spoiler", () => {
   assert.deepEqual(s.loadScale("maior"), before);
   s.keepBest([hit, hit, hit, hit], "maior");
   assert.deepEqual(s.loadScale("maior"), { ...before, best: 4 });
-  const url = "https://aknewme.com/scale?modo=maior";
+  const url = `https://aknewme.com/scale${m.scaleQuery("", "maior")}`;
+  assert.equal(url, "https://aknewme.com/scale?mode=compare");
   assert.equal(s.shareText([hit, hit, miss], 14, url, "maior"), `Qual é maior? · 2 acertos seguidos · recorde 14\n🟩🟩🟥\n${url}`);
   assert.match(s.shareText([hit, miss], 7, url, "empilhar"), /^Empilhar · 2 rodadas · 100 pts · recorde 7\n/);
+});
+
+ok("AD1, AD3 e AD4 (16/12): endereço em inglês (?mode=guess|compare|stack, ?new=1), link antigo aceito e reescrito", () => {
+  // AD1: os valores novos; AD3: os antigos ainda abrem o modo certo, e desconhecido abre o Cravar
+  assert.deepEqual(["guess", "compare", "stack", "cravar", "maior", "empilhar", "x", null].map(m.modeOf), ["cravar", "maior", "empilhar", "cravar", "maior", "empilhar", "cravar", "cravar"]);
+  assert.deepEqual(m.MODES.map((x) => m.scaleQuery("", x)), ["?mode=guess", "?mode=compare", "?mode=stack"]);
+  // AD3: reescrita ao abrir (sem modo dado) e na troca (com modo); o resto da query fica
+  assert.equal(m.scaleQuery("?modo=maior&video=1"), "?mode=compare&video=1");
+  assert.equal(m.scaleQuery("?modo=xyz"), "?mode=guess");
+  assert.equal(m.scaleQuery("?mode=stack&modo=maior"), "?mode=stack");
+  assert.equal(m.scaleQuery("?modo=maior", "empilhar"), "?mode=stack");
+  assert.equal(m.scaleQuery("?video=1"), "?video=1");
+  assert.equal(m.scaleQuery(""), "");
+  // AD4: ?novos=1 vira ?new=1; os dois ligam o modo de teste
+  assert.equal(m.scaleQuery("?modo=cravar&novos=1"), "?mode=guess&new=1");
+  assert.ok(m.testingNewIn("?new=1") && m.testingNewIn("?novos=1") && !m.testingNewIn("?video=1") && !m.testingNewIn("?new=0"));
+  // AD2: nenhum ?modo= ou ?novos= sobrando no código que monta a URL
+  const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  for (const f of ["components/scale/ScaleGame.tsx", "components/scale/ScaleEnd.tsx"]) assert.ok(!/\?modo=\$\{|set\("modo"|get\("novos"\)/.test(src(f)), f);
+  assert.ok(src("app/scale/page.tsx").includes("{ mode, modo, video }"));
+  // AD5: as chaves internas não mudaram
+  assert.deepEqual([...m.MODES], ["cravar", "maior", "empilhar"]);
 });
 
 ok("S1, S3, S4 e W1 a W5 (04/12, noite): título sem roxo e em 1 linha, faixa só com a régua nos 3 modos, números só na resposta", () => {
@@ -839,7 +867,7 @@ ok("AA7 a AA14: cards 50/50, mais largos e alinhados, escolhido sem crescer, tet
   assert.ok(card.includes("border-t border-lavender px-2 py-2.5") && card.includes("lg:py-3.5"));
   // AA13: a silhueta no centro (x e y) da área de cima, em camada absoluta (não empurra o card)
   assert.ok(card.includes('<div className="absolute inset-0 flex items-center justify-center">') && !card.includes("bottom-2 flex justify-center"));
-  // AA11: o quadradinho entra com o resultado em toda resposta, nos 3 modos; no ?novos=1 também (só não fica guardado)
+  // AA11: o quadradinho entra com o resultado em toda resposta, nos 3 modos; no ?new=1 também (só não fica guardado)
   const game = file("ScaleGame.tsx");
   assert.ok(game.includes("const nextRecent = testingNew() ? [...recent.list, verdictOf(r)].slice(-RECENT_TILES) : addRecent(mode, r);"));
   assert.match(game, /if \(s !== 3\) return;\s*setRecent\(\(old\) => \(\{ list: nextRecent, total: old\.total \+ 1 \}\)\);/);
@@ -868,8 +896,9 @@ ok("AA15 a AA22: cores iguais no Mais ou Menos, cards iguais em toda largura, ro
     assert.equal(left, right, `${vw}px`);
     assert.equal(left + gap + right, content, `${vw}px`);
   }
-  // nome longo não empurra a coluna: o nome corta com reticências, o card (overflow-hidden) e a célula têm min-w-0; colunas fixas
-  assert.ok(card.includes('className="block truncate font-display') && card.includes("min-w-0") && card.includes("overflow-hidden") && compare.includes("w-full min-w-0 ${"));
+  // nome longo não empurra a coluna: o card (overflow-hidden) e a célula têm min-w-0; colunas fixas. Spec 13 (M6): no celular, o nome
+  // quebra em até 2 linhas, sem "…"; no computador, corta como antes
+  assert.ok(card.includes('className="line-clamp-2 font-display') && card.includes("lg:line-clamp-none lg:truncate") && card.includes("min-w-0") && card.includes("overflow-hidden") && compare.includes("w-full min-w-0 ${"));
   // AA17: rodapé com fundo lavanda claro (track) e o mesmo padding em cima e embaixo
   assert.ok(card.includes('${right ? "bg-lime" : wrong ? "bg-blush" : "bg-track"}') && card.includes("py-2.5") && card.includes("lg:py-3.5") && !/\b(pt|pb)-/.test(card));
   // (AA18 foi trocado pelo AB1: o teste "AB1 a AB7" confere a altura)
@@ -883,7 +912,7 @@ ok("AA15 a AA22: cores iguais no Mais ou Menos, cards iguais em toda largura, ro
   const shoulder = ITEMS.filter((i) => i.shoulder);
   assert.ok(shoulder.length >= 4);
   for (const i of shoulder) for (const t of [i.name, txt.shortName(i), txt.pillName(i, "?"), txt.pillName(i, "?", true)]) assert.ok(!/ombro/.test(t), t);
-  assert.deepEqual(["tam-118", "tam-114", "tam-135"].map((id) => by(id).name), ["Elefante-africano", "São Bernardo", "Pastor-alemão macho"]);
+  assert.deepEqual(["tam-118", "tam-114", "tam-135"].map((id) => by(id).name), ["Elefante-africano", "São Bernardo", "Pastor-alemão"]);
   assert.ok(shoulder.every((i) => txt.measureLabel(i).endsWith("no ombro")));
   // (AA22 foi desfeito pelo AB2: o teste "AB1 a AB7" confere a origem)
 });
@@ -919,8 +948,8 @@ ok("AB1 a AB7 (07/12, noite 2): cards na altura toda, origem de volta, nomes sem
   for (const i of ALL) for (const t of [i.name, txt.shortName(i), txt.pillName(i, "?"), txt.pillName(i, "?", true)]) assert.ok(!/máximo|pedestal|ombro/.test(t), t);
   assert.deepEqual(["tam-121", "tam-123", "tam-139", "tam-110"].map((id) => any(id).name), ["Girafa", "Estátua da Liberdade", "Tubarão-branco", "Cavalo"]);
   assert.deepEqual(["tam-121", "tam-123", "tam-139"].map((id) => txt.measureLabel(any(id))), ["altura máxima", "altura sem pedestal", "comprimento máximo"]);
-  // os que distinguem itens e os de referência com tamanho ficam
-  assert.deepEqual(["tam-029", "tam-030", "tam-059"].map((id) => any(id).name),["VF-1 Valkyrie (modo Battroid)", "VF-1 Valkyrie (modo caça)", "Pessoa de 1,70 m"]);
+  // 14, A e C: o modo caça saiu (tam-030); a Valkyrie e a pessoa ficam sem detalhe no nome (a pessoa segue referência pelo id)
+  assert.deepEqual(["tam-029", "tam-030", "tam-059"].map((id) => any(id)?.name), ["VF-1 Valkyrie", undefined, "Pessoa"]);
   // AB4: nada de escala ou transform no card ao pressionar
   assert.ok(card.includes("transform-none") && card.includes("active:transform-none") && !/active:(scale|translate)|scale-\d/.test(card));
   // AB5: barra do resultado com largura toda, cantos de 16 px (não pílula) e 16/24 px dos lados; altura da caixa igual
@@ -952,7 +981,7 @@ ok("AB8 a AB16 (07/12): silhueta no próprio card, centro vertical, cores dos qu
   assert.ok(control.includes("${BAR_BUTTON} focus-visible") && bar.includes("${BAR_BUTTON} justify-self-end") && !/lg:h-\[58px\]|text-sm font-bold whitespace-nowrap text-white/.test(bar));
   // AB14: a mesma forma antes e depois (BAR_SHAPE: cantos de 16 px, largura e altura da caixa, 16/24 px dos lados)
   assert.match(control, /export const BAR_SHAPE = `h-full w-full rounded-2xl px-4 [^`]*lg:px-6`;/);
-  assert.ok(!control.includes("rounded-full\"") && bar.includes("${BAR_SHAPE}") && control.includes("py-2 lg:flex lg:gap-6 lg:py-0 ${BAR_SHAPE}"));
+  assert.ok(!control.includes("rounded-full\"") && bar.includes("${BAR_SHAPE}") && control.includes("py-1 lg:flex lg:gap-6 lg:py-0 ${BAR_SHAPE}")); // spec 13 (M10): 3 linhas no celular, py-1
   // AB15: a linha de baixo é o RecentTiles (rótulo, ✓/✕, cores, tamanhos, vazio = nada); o quase vira ✓; sem recorde na linha
   const line = file("RecordLine.tsx");
   assert.ok(line.includes('import RecentTiles from "@/components/RecentTiles";') && !/recordText|record[,}:]|best/.test(line));
@@ -978,7 +1007,7 @@ ok("AB17 (prova): cards com a sombra da barra do resultado e foco sem cantos qua
   assert.ok(!/row-start-1 flex[^`]*overflow-hidden/.test(file("CompareGame.tsx")));
   assert.ok(card.includes("rounded-t-[14px]") && card.includes("rounded-b-[14px]"));
 });
-ok("Z9 modo de teste ?novos=1: toda rodada tem uma figura nova, todas saem antes de repetir, e as regras de cada modo valem", () => {
+ok("Z9 modo de teste ?new=1: toda rodada tem uma figura nova, todas saem antes de repetir, e as regras de cada modo valem", () => {
   const F = m.NEW_FIGURES;
   assert.equal(F.length, 15);
   for (const mode of ["cravar", "maior", "empilhar"]) {
@@ -1009,7 +1038,8 @@ ok("Z9 modo de teste ?novos=1: toda rodada tem uma figura nova, todas saem antes
   }
   // só fora de produção, e a partida de teste não salva recorde
   const game = readFileSync(new URL("../src/components/scale/ScaleGame.tsx", import.meta.url), "utf8");
-  assert.match(game, /const testingNew = \(\) => process\.env\.NODE_ENV !== "production" && new URLSearchParams\(location\.search\)\.get\("novos"\) === "1";/);
+  // AD4: ?new=1 (e o antigo ?novos=1), lido por testingNewIn
+  assert.match(game, /const testingNew = \(\) => process\.env\.NODE_ENV !== "production" && testingNewIn\(location\.search\);/);
   assert.match(game, /if \(!testingNew\(\)\) keepBest\(/);
   assert.match(game, /testingNew\(\) \? \{ save: loadScale\(mode\), newBest: false \} : finishGame\(/);
 });
@@ -1037,6 +1067,47 @@ ok("Z9 (07/12): 15 figuras novas no jogo, com silhueta, textos e as regras de ca
   assert.deepEqual(["tam-136", "tam-139", "tam-141"].map((id) => txt.shortName(by(id))), ["Roda", "Tubarão-branco", "Obelisco"]);
   assert.equal(txt.kindOf(by("tam-140")), "Torre");
   for (const r of raw) assert.ok(r.artigo === "o" || r.artigo === "a", r.id);
+});
+
+ok("13 (celular): letra mínima de 11 px, pílula de 44 px em até 2 linhas, barra em 3 linhas, pisos e deitado em 2 colunas", () => {
+  const file = (f) => readFileSync(new URL(`../src/components/scale/${f}`, import.meta.url), "utf8");
+  // M5: nenhum texto do /scale abaixo de 11 px
+  for (const f of ["Board.tsx", "ControlBar.tsx", "LabelPill.tsx", "Ruler.tsx", "ScaleHud.tsx", "ScaleCard.tsx", "CravarGame.tsx", "StackGame.tsx", "ModeSwitch.tsx"])
+    assert.ok(!/text-\[(?:[0-9]|10)px\]/.test(file(f)), f);
+  // M6 e M7: pílula com 44 px, nome em até 2 linhas, sem "…"; título em 2 linhas a 0,62 no mínimo
+  assert.match(file("Board.tsx"), /PILLS_BOX = "relative h-11 /);
+  assert.ok(file("LabelPill.tsx").includes("line-clamp-2") && file("LabelPill.tsx").includes("h-11"));
+  assert.match(file("RoundTitle.tsx"), /TITLE_MIN = 0\.62;/);
+  // M10: rótulo em cima no celular e "Confirmar" na largura toda; no Cravar, o valor só no celular
+  assert.ok(file("ControlBar.tsx").includes("lg:hidden") && file("ControlBar.tsx").includes("max-lg:w-full"));
+  assert.ok(file("CravarGame.tsx").includes("label={SCALE_TEXT.guessLabel}") && file("CravarGame.tsx").includes("${BAR_VALUE} lg:hidden"));
+  // M2, M3, M9 e M1.3: os pisos
+  const kit = file("boardKit.ts");
+  for (const c of ["PHONE_FLOOR_PX = 24", "SMALL_PX = 120", "LOSER_FLOOR_PX = 72", "STACK_MIN_W = 28"]) assert.ok(kit.includes(c), c);
+  assert.ok(file("ScaleCard.tsx").includes('wrong ? "text-danger" : "text-grape"'));
+  // M4: a variante do deitado, a barra na coluna da direita e o cabeçalho só com o Menu
+  assert.ok(readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8").includes("@custom-variant land (@media (orientation: landscape) and (max-height: 500px));"));
+  assert.ok(file("Board.tsx").includes("createPortal(") && file("ScaleGame.tsx").includes("id={SIDE_PANEL_ID}") && file("ScaleGame.tsx").includes("<SiteHeader floating />"));
+});
+
+ok("14, E: título fixo por modo, o mesmo em todo tamanho; abas e leitor de tela seguem com o nome do modo e a pergunta", () => {
+  assert.deepEqual(txt.MODE_TITLE, { cravar: "Crave o tamanho", maior: "Qual dos dois é maior?", empilhar: "Empilhe até o topo" });
+  assert.deepEqual(txt.MODE_NAME, { cravar: "Cravar", maior: "Qual é maior?", empilhar: "Empilhar" });
+  // S1 e W5: em 1 linha no celular de 375 (343 px a ~0,53 em, no menor tamanho de 22 px)
+  for (const title of Object.values(txt.MODE_TITLE)) assert.ok(title.length * 0.53 * 22 <= 343, title);
+  const game = readFileSync(new URL("../src/components/scale/ScaleGame.tsx", import.meta.url), "utf8");
+  assert.ok(game.includes("const question = [MODE_TITLE[mode], \"\", \"\"];") && game.includes("full={question} short={question}"));
+  // E4: o leitor de tela ainda ouve a pergunta da rodada
+  assert.ok(/questionOf\(/.test(game));
+});
+
+ok("K3 deitado (QA 22/12): a barra da rodada nova já nasce no painel lateral, para o foco do grabFocus não cair no body", () => {
+  const board = readFileSync(new URL("../src/components/scale/Board.tsx", import.meta.url), "utf8");
+  assert.match(board, /useState<HTMLElement \| null>\(\(\) => \(land && typeof document !== "undefined" \? document\.getElementById\(SIDE_PANEL_ID\) : null\)\)/);
+  // o painel existe em todas as fases do ScaleGame (inclusive no fim), antes de a rodada montar
+  const game = readFileSync(new URL("../src/components/scale/ScaleGame.tsx", import.meta.url), "utf8");
+  assert.equal((game.match(/id=\{SIDE_PANEL_ID\}/g) ?? []).length, 1);
+  assert.ok(!/\{phase[^}]*\n?[^}]*id=\{SIDE_PANEL_ID\}/.test(game));
 });
 
 console.log(`check-scale-modes: ${n} testes ok`);

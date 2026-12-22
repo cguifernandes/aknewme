@@ -2,6 +2,7 @@
 // sobre o 02, o 04 e o 05, e 07-mais-diversao.md (vida real como alvo, sorteio por faixa). Os modos estão em scaleModes.ts.
 // Tudo aqui é puro (sem React), para os testes de scripts/check-scale.mjs.
 
+import { MAXIMUM, NO_BASE, SHOULDER, SIZED_REFERENCE } from "@/data/tamanho/articles";
 import type { Mode } from "./scaleModes";
 
 export const SCALE_PATH = "/scale";
@@ -24,8 +25,11 @@ export const REQUIRE_SILHOUETTE = true;
 /** A pessoa de 1,70 m: a forma humana desenhada no projeto já é a silhueta dela */
 export const DEFAULT_REF = "tam-059";
 const OWN_SHAPE: readonly string[] = [DEFAULT_REF];
-/** Referência e alvo diferem no máximo 4× (era 10×; specs/tamanho/10-pares-mais-perto.md, P1). Quem não tem par até 4× sai do jogo */
-export const MAX_RATIO = 4;
+/**
+ * Referência e alvo diferem no máximo 3× (era 10×, depois 4×; specs/tamanho/10, P1, e 14, B1). Quem não tem par até 3× sai do Cravar
+ * e do Qual é maior?; o Empilhar não usa este teto (14, B5)
+ */
+export const MAX_RATIO = 3;
 /** O controle vai de 1/12 a 12× da referência (06, Ajustes) */
 export const RANGE = 12;
 /** O palpite começa sorteado entre 1/3 e 3× da referência (06, Ajustes) */
@@ -136,10 +140,11 @@ export function fromJson(raw: RawItem[], files: Record<string, SilhouetteFile> =
       silhouette: files[r.id] ?? null,
       measure: MEASURES[r.medida ?? ""] ?? "height",
       article: r.artigo === "a" || r.artigo === "o" ? r.artigo : undefined,
-      shoulder: /\(no ombro\)/.test(r.nome),
-      maximum: /\(máximo( estimado)?\)/.test(r.nome),
-      noBase: /\(sem pedestal\)/.test(r.nome),
-      role: projectRef || NAME_HAS_SIZE.test(r.nome) ? "reference" : "target",
+      // spec 14, A: o nome não diz mais "(no ombro)" nem "(máximo)"; vale a lista por id (o nome antigo ainda é aceito)
+      shoulder: SHOULDER.has(r.id) || /\(no ombro\)/.test(r.nome),
+      maximum: MAXIMUM.has(r.id) || /\(máximo( estimado)?\)/.test(r.nome),
+      noBase: NO_BASE.has(r.id) || /\(sem pedestal\)/.test(r.nome),
+      role: projectRef || SIZED_REFERENCE.has(r.id) || NAME_HAS_SIZE.test(r.nome) ? "reference" : "target",
       confirmed: r.confirmado === true,
     };
   });
@@ -168,6 +173,8 @@ export const crossWorld = (a: ScaleItem, b: ScaleItem) => isAnime(a) !== isAnime
 /** O par pode ser sorteado: um de cada mundo e até 10× de diferença (sem mínimo: podem ter o mesmo tamanho) */
 export const canPair = (a: ScaleItem, b: ScaleItem) => crossWorld(a, b) && times(a.meters, b.meters) <= MAX_RATIO + 1e-9;
 /** Alvos (07, V1: anime e vida real): os itens com ao menos uma referência possível em `items` (qualquer item serve de referência) */
+/** Alvos do Empilhar (14, B5): todo item que é alvo, sem o teto de par (MAX_RATIO); quem não tem quem empilhe cai em stackTargets */
+export const stackPoolOf = (items: readonly ScaleItem[]) => items.filter((i) => i.role === "target");
 export const targetsOf = (items: ScaleItem[]) => items.filter((i) => i.role === "target" && items.some((r) => canPair(i, r)));
 
 // --- Pontos e vidas (02, seção 1) ---------------------------------------------
@@ -298,9 +305,9 @@ export const pick = <T>(list: readonly T[], rng: Rng): T => list[Math.floor(rng(
 
 /**
  * Fatia das rodadas em que a referência tem quase o tamanho do alvo (até 1,5×). Nas outras ela difere mais, para o
- * palpite "igual à referência" não passar (07, item 4). 0,15 → 0,25 e sem a fatia "mais de 3×" (10-pares-mais-perto.md, P2 e P3).
+ * palpite "igual à referência" não passar (07, item 4). 0,15 → 0,25 e sem a fatia "mais de 3×" (10-pares-mais-perto.md, P2 e P3); 0,25 → 0,4 (14, B2).
  */
-const NEAR_SHARE = 0.25;
+const NEAR_SHARE = 0.4;
 
 /**
  * Alvo da rodada (07, W1): ~70% anime; depois a faixa de tamanho que menos saiu na partida; depois o item. Não repete enquanto houver outro, e quem já foi referência só sai quando não há outro (K5).
@@ -337,9 +344,9 @@ export function pickTarget(draw: Draw, targets: readonly ScaleItem[], rng: Rng =
 }
 
 /**
- * Referência da rodada: do outro mundo, até `MAX_RATIO` (4×) maior ou menor que o alvo, de qualquer medida (o ônibus também: K2). Cada
+ * Referência da rodada: do outro mundo, até `MAX_RATIO` (3×, spec 14) maior ou menor que o alvo, de qualquer medida (o ônibus também: K2). Cada
  * preferência só vale se sobrar alguém, nesta ordem: silhueta visível no celular (K6); não repetir a da rodada anterior (K4); a pessoa
- * em ~12% (K4); tamanho diferente do alvo em 75% (NEAR_SHARE), para mais ou para menos por sorteio; e
+ * em ~12% (K4); perto do alvo (chutar o tamanho dela não custa vida) em 40% (NEAR_SHARE, spec 14); e
  * quem ainda não apareceu na partida (`seen`).
  */
 export function pickReference(

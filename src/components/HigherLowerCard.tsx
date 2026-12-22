@@ -18,11 +18,8 @@ export default function HigherLowerCard() {
       description="Qual tem mais episódios? Vá até errar e bata seu recorde."
       cta="Jogar"
       kana="多い少ない"
-      thumb={
-        <div className="scale-[0.8] sm:scale-[0.55]">
-          <VsPreview />
-        </div>
-      }
+      // a prévia inteira, sem escala nem corte, na caixa de 176 px (specs/tamanho/13, M13 e M14)
+      thumb={<VsPreview />}
     />
   );
 }

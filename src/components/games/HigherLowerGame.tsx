@@ -417,7 +417,8 @@ export default function HigherLowerGame() {
               href="https://myanimelist.net"
               target="_blank"
               rel="noopener noreferrer"
-              className={`rounded font-bold text-grape underline underline-offset-4 hover:text-grape-deep ${FOCUS}`}
+              // 44 px de toque sem mudar o visual (specs/tamanho/13, M11)
+              className={`-my-3 inline-flex min-h-11 items-center rounded font-bold text-grape underline underline-offset-4 hover:text-grape-deep ${FOCUS}`}
             >
               MyAnimeList
             </a>{" "}

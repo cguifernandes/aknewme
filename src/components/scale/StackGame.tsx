@@ -6,7 +6,7 @@ import { clampCopies, copiesOf, dragCopies, MAX_COPIES, stackFit, stackResult, s
 import { pickText, stackLines, type ResultText } from "@/lib/scalePhrases";
 import { copiesText, originOf, pillSize, SCALE_TEXT, stackedWord } from "@/lib/scaleTexts";
 import Board, { At, Tag } from "./Board";
-import { GRAB_PX, GROW_MS, LIVE_MS, TAG_ABOVE, useDrag, useLogAnim, usePlot } from "./boardKit";
+import { GRAB_PX, GROW_MS, LIVE_MS, STACK_MIN_W, TAG_ABOVE, useDrag, useLogAnim, useNarrow, usePlot } from "./boardKit";
 import ControlBar, { BAR_LABEL, BAR_VALUE } from "./ControlBar";
 import DragBox, { boxOf } from "./DragBox";
 import LabelPill from "./LabelPill";
@@ -29,6 +29,7 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
   const uid = useId();
   const { target, small } = round;
   const [plotRef, plot] = usePlot();
+  const narrow = useNarrow();
   const [n, setN] = useState(() => startCopies());
   const field = useRef<HTMLDivElement>(null);
   const real = copiesOf(round);
@@ -74,13 +75,15 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
   const big = sizeAt(target, useLogAnim(revealing ? target.meters : n * small.meters, revealing ? GROW_MS : 0));
   const px = Math.min(pileH / pile.h, fitScale([big, pile], slot));
   const [left, right] = plot.centers;
+  // M9 (specs/tamanho/13): no celular a pilha tem pelo menos 28 px de largura; a altura segue a escala de verdade
+  const pileW = Math.max(one.w * px, narrow ? STACK_MIN_W : 0);
   const top = big.h * px;
   const above = pile.h * px + TAG_ABOVE;
   // Y2 e Z6: o centro fica entre m e a largura − m; m = metade da caixa mais a metade da alça do canto, ou metade da etiqueta
-  const half = Math.max(boxOf(one.w * px, 0).w / 2 + GRAB_PX / 2, (plot.wide ? TAG_W : TAG_W_PHONE) / 2);
+  const half = Math.max(boxOf(pileW, 0).w / 2 + GRAB_PX / 2, (plot.wide ? TAG_W : TAG_W_PHONE) / 2);
   const x = dragX(spot === null ? right : spot * plot.w, half, plot.w);
   // a linha do topo do alvo vai da referência até depois da pilha, para o lado em que ela está (Y5)
-  const reach = Math.max(Math.abs(x - left) * 0.4, (one.w * px) / 2 + 8);
+  const reach = Math.max(Math.abs(x - left) * 0.4, pileW / 2 + 8);
   const line = x >= left ? { left, right: Math.max(0, plot.w - x - reach) } : { left: Math.max(0, x - reach), right: plot.w - left };
   // a etiqueta não cobre a linha do topo do alvo: se no fim fosse cair nela, vai para cima dela
   const clash = revealing && pile.h * to + TAG_ABOVE < actual.h * to + 6 && pile.h * to + TAG_ABOVE + 30 > actual.h * to;
@@ -102,6 +105,25 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
     move(d);
   }
 
+  /** Os atalhos 5, 10, 15 e 20: 44 × 44 px no celular; 36 px com 44 de toque (`after:`) no computador */
+  const presets = (box: string) => (
+    <div className={box}>
+      {STACK_PRESETS.map((k) => (
+        <button
+          key={k}
+          type="button"
+          onClick={() => open() && setN(k)}
+          disabled={locked}
+          aria-label={copiesText(k, small)}
+          aria-pressed={n === k}
+          className="relative size-11 shrink-0 touch-manipulation rounded-full border-2 border-track bg-paper text-[13px] font-bold text-ink transition-colors not-disabled:hover:border-grape focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape aria-pressed:border-grape lg:size-9 lg:after:absolute lg:after:-inset-1"
+        >
+          {k}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <Board
       plotRef={plotRef}
@@ -118,8 +140,8 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
       pills={
         <>
           <LabelPill item={target} plot={plot} side={0} value={step >= 3 ? formatSize(target.meters) : "?"} origin={step >= 3} />
-          {/* a pessoa de 1,70 m (só referência) já traz o tamanho no nome: sem "?" */}
-          <LabelPill item={small} plot={plot} side={1} x={x} prefix={`${n} × `} value={step >= 3 ? `${pillSize(small)} cada` : small.role === "reference" ? "" : "?"} origin={step >= 3} />
+          {/* a referência de tamanho conhecido (pessoa, ônibus urbano) mostra o tamanho já no palpite; desde a spec 14 (A) ele não está mais no nome */}
+          <LabelPill item={small} plot={plot} side={1} x={x} prefix={`${n} × `} value={step >= 3 || small.role === "reference" ? `${pillSize(small)} cada` : "?"} origin={step >= 3} />
         </>
       }
       bar={
@@ -143,33 +165,22 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-grape lg:max-w-[330px]"
               >
                 {/* genérico e curto, sem o nome do item: a pergunta inteira já está no título (P6) */}
-                <span className={BAR_LABEL}>{SCALE_TEXT.stackLabel}</span>
+                <span className={`${BAR_LABEL} max-lg:hidden`}>{SCALE_TEXT.stackLabel}</span>
                 <span className={BAR_VALUE}>{n}</span>
               </div>
             }
+            label={SCALE_TEXT.stackLabel}
             confirm={SCALE_TEXT.confirm}
             onConfirm={confirm}
             disabled={locked}
+            // M-C3 (reteste da spec 13): no celular, os atalhos vão para a linha do valor em 44 × 44 px de verdade, e − e + descem para
+            // a linha do "Confirmar". Cabem a 360 px e na coluna de 280 px do deitado
+            extra={presets("flex gap-1")}
           >
             <div className="flex items-center gap-1.5 lg:gap-2">
               <ScaleStepper dir={-1} onStep={move} disabled={locked} label={SCALE_TEXT.copiesLess} />
               <ScaleStepper dir={1} onStep={move} disabled={locked} label={SCALE_TEXT.copiesMore} />
-              <div className="flex gap-1.5 max-lg:ml-auto lg:ml-3 lg:gap-2">
-                {STACK_PRESETS.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => open() && setN(k)}
-                    disabled={locked}
-                    aria-label={copiesText(k, small)}
-                    aria-pressed={n === k}
-                    // no computador, 36 px com 44 de área de toque
-                    className="relative size-11 touch-manipulation rounded-full border-2 border-track bg-paper text-[13px] font-bold text-ink transition-colors not-disabled:hover:border-grape focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape aria-pressed:border-grape lg:size-9 lg:after:absolute lg:after:-inset-1.5"
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
+              {presets("flex gap-2 ml-3 max-lg:hidden")}
               <p id={`${uid}-hint`} className="sr-only">
                 {SCALE_TEXT.copiesHint}
               </p>
@@ -186,13 +197,13 @@ export default function StackGame({ round, first, step, reveal, recent, lastText
               <Silhouette item={target} width={big.w * px} height={top} look={revealing ? "solid" : "dashed"} className="text-grape" />
             </At>
             <At x={x}>
-              <Silhouette item={small} width={one.w * px} height={one.h * px} look="unit" copies={n} className="text-lime" />
+              <Silhouette item={small} width={pileW} height={one.h * px} look="unit" copies={n} className="text-lime" />
             </At>
             {step >= 3 && <div aria-hidden="true" className="absolute border-t-2 border-dashed border-ink" style={{ ...line, bottom: top }} />}
             <Tag x={x} height={plot.h} bottom={tagAt}>
               <span className="text-lime">{revealing ? `${n} ${stackedWord(small, n)}` : `× ${n}`}</span>
             </Tag>
-            {!locked && <DragBox x={x} width={one.w * px} height={pile.h * px} moving={moving} sizing={sizing} body={body} grab={grab} />}
+            {!locked && <DragBox x={x} width={pileW} height={pile.h * px} moving={moving} sizing={sizing} body={body} grab={grab} />}
           </div>
         </>
       )}

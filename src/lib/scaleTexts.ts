@@ -10,6 +10,8 @@ export const SCALE_TEXT = {
   measure: { height: "altura", length: "comprimento", longest: "tamanho na Pokédex" },
   /** a palavra junto da setinha ↔ no celular, onde "comprimento" não cabe na pílula (specs/tamanho/12, CL5) */
   lengthShort: "compr.",
+  /** embaixo da silhueta desenhada maior que a escala, para não sumir no celular (specs/tamanho/13, M1.3 e P3) */
+  notToScale: "Não à escala",
   guessLabel: "Seu palpite",
   less: "Diminuir palpite 10%",
   more: "Aumentar palpite 10%",
@@ -19,7 +21,6 @@ export const SCALE_TEXT = {
   // barra do resultado (08, N6 e seção 3)
   verdict: { hit: "Isso!", near: "Quase", miss: "Errou" },
   sources: "Fontes",
-  switchMode: "Trocar de modo",
   boardLabel: (ref: string, target: string, guess: string) => `Referência: ${ref}. Alvo: ${target}. Seu palpite: ${guess}.`,
   projectRef: "Referência do projeto",
   next: "Próxima",
@@ -141,7 +142,8 @@ export const RESULT_TEXT = {
 };
 
 export const MODE_NAME: Record<Mode, string> = { cravar: "Cravar", maior: "Qual é maior?", empilhar: "Empilhar" };
-export const MODE_TITLE: Record<Mode, string> = { cravar: "Qual é o tamanho?", maior: "Qual dos dois é maior?", empilhar: "Quantos empilhados?" };
+/** O título grande da rodada, fixo por modo (14, E1); as abas continuam com MODE_NAME (E3) */
+export const MODE_TITLE: Record<Mode, string> = { cravar: "Crave o tamanho", maior: "Qual dos dois é maior?", empilhar: "Empilhe até o topo" };
 
 /** O que o número mede, na tela: "altura", "altura no ombro" (07, V2), "comprimento máximo" (V3), "altura sem pedestal" */
 export const measureLabel = (i: ScaleItem) => `${SCALE_TEXT.measure[i.measure]}${i.shoulder ? " no ombro" : i.noBase ? " sem pedestal" : i.maximum ? (i.measure === "height" ? " máxima" : " máximo") : ""}`;
@@ -151,11 +153,17 @@ export const measureLabel = (i: ScaleItem) => `${SCALE_TEXT.measure[i.measure]}$
  */
 export const lengthLabel = (i: ScaleItem) =>
   !isWide(i) ? "" : i.measure === "length" ? measureLabel(i) : `${SCALE_TEXT.measure.length}${i.maximum ? " máximo" : ""}`;
+/**
+ * O número da marca da régua no celular (specs/tamanho/13, M1.1 e P1): até 4 caracteres, sem o " m"; abaixo de 1000 m como no
+ * computador, sem separador de milhar; daí para cima, em milhares com "k" ("10k", "1,5k")
+ */
+export const rulerShort = (m: number) =>
+  m >= 1000 ? `${(m / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : formatSize(m).replace(" m", "").replace(/\./g, "");
 /** "Pessoa de 1,70 m" → "Pessoa": no Cravar, o tamanho da referência só aparece na revelação (08, G2) */
 export const withoutSize = (name: string) => name.replace(/ de [\d.,]+\s*(m|polegadas)\b/, "");
 /** "Girafa (máximo)" → "Girafa" (08, I6): o parêntese só fica na pílula */
 export const plainName = (name: string) => name.replace(/ \([^)]*\)/g, "");
-/** O número da pílula na revelação: como está no nome ("1,70 m"), se o nome tiver (I7) */
+/** O número da pílula na revelação: como estava no nome antigo, se tiver (I7); desde a spec 14 (A), o tamanho formatado */
 export const pillSize = (i: ScaleItem) => / de ([\d.,]+\s*m)\b/.exec(i.name)?.[1] ?? formatSize(i.meters);
 /** O nome da pílula: com `value` ("?" ou o número), sem o tamanho (G2 e I7) */
 export const pillName = (i: ScaleItem, value: string, short = false) => {
@@ -223,7 +231,10 @@ export function withArticle(prep: keyof typeof ARTICLES, i: Named) {
 /** "empilhados", "empilhadas"; com 1, "empilhado", "empilhada" */
 export const stackedWord = (i: Named, n = 2) => `empilhad${withArticle("o", i).article}${n === 1 ? "" : "s"}`;
 
-/** A pergunta da rodada (08, N2): antes, o nome e depois, tudo em ink (S1); `short`: com os nomes curtos. O Qual é maior? fica curto (S2 cancelado no W5) */
+/**
+ * A pergunta da rodada com os nomes (08, N2), para o leitor de tela (roundSaid, 14, E4); o título na tela é o MODE_TITLE (14, E1).
+ * `short`: com os nomes curtos. O Qual é maior? fica curto (S2 cancelado no W5)
+ */
 export function questionOf(r: Round, short = false): [string, string, string] {
   if (r.mode === "maior") return ["Qual dos dois é ", "maior", "?"];
   const nameOf = (i: Named) => (short && SHORT[i.id] && plainName(SHORT[i.id])) || withArticle("o", i).name;

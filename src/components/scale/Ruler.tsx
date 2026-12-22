@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { formatSize } from "@/lib/scale";
 import { MARK_GAP, marksOf, nextStep } from "@/lib/scaleRuler";
+import { rulerShort } from "@/lib/scaleTexts";
 import type { Plot } from "./boardKit";
 
 /**
@@ -16,11 +17,12 @@ export default function Ruler({ plot, px, to, tallest, numbers = true }: { plot:
       {marksOf(step.current, tallest, px, plot.h - 10).map((m) => (
         <div key={m} className="absolute inset-x-0 h-0" style={{ bottom: m * px }}>
           <span className="absolute right-0 left-9 border-t border-dashed border-lavender lg:left-[83px]" />
-          <span className="absolute top-0 left-0 flex w-9 -translate-y-1/2 items-center justify-end gap-0.5 text-[10px] leading-none font-bold text-lime tabular-nums lg:w-[83px] lg:gap-1.5 lg:text-xs lg:leading-none">
+          <span className="absolute top-0 left-0 flex w-9 -translate-y-1/2 items-center justify-end gap-0.5 text-[11px] leading-none font-bold tracking-tight text-lime tabular-nums lg:w-[83px] lg:gap-1.5 lg:text-xs lg:leading-none lg:tracking-normal">
             {/* S4: antes da resposta, a marca sem o número (o espaço fica: a faixa não pula quando ele entra) */}
-            <span className={`bg-grape transition-opacity duration-300 ${numbers ? "" : "opacity-0"}`}>
-              {formatSize(m).replace(" m", "")}
-              <span className="max-lg:hidden"> m</span>
+            <span className={`bg-grape whitespace-nowrap transition-opacity duration-300 ${numbers ? "" : "opacity-0"}`}>
+              {/* M1.1 (specs/tamanho/13): no celular, até 4 caracteres, com "k" a partir de 1000 m */}
+              <span className="lg:hidden">{rulerShort(m)}</span>
+              <span className="max-lg:hidden">{formatSize(m)}</span>
             </span>
             <span className="h-[3px] w-1.5 shrink-0 bg-lime lg:w-3" />
           </span>

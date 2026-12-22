@@ -1,27 +1,26 @@
-// Como o nome de cada item entra numa frase ("para a Torre Eiffel", "do ônibus urbano de 12 m"). Fica fora do itens.json
+// Como o nome de cada item entra numa frase ("para a Torre Eiffel", "do ônibus urbano"). Fica fora do itens.json
 // porque o `npm run silhouettes` copia aquele arquivo por cima. Item novo feminino: acrescente o id aqui.
 
 /** Nomes femininos sem o campo `artigo` no itens.json; com o campo, vale ele. O resto leva "o" */
 export const FEMININE: ReadonlySet<string> = new Set([
   "tam-006", // Titã Fêmea
   "tam-028", // Evangelion Unidade 01
-  "tam-029", // VF-1 Valkyrie (modo Battroid)
-  "tam-030", // VF-1 Valkyrie (modo caça)
+  "tam-029", // VF-1 Valkyrie
   "tam-046", // Torre Eiffel
   "tam-047", // Tokyo Tower
   "tam-048", // Tokyo Skytree
   "tam-051", // Shanghai Tower
-  "tam-054", // Estátua da Liberdade
-  "tam-059", // Pessoa de 1,70 m
-  "tam-060", // Estátua Gundam em Yokohama
-  "tam-157", // Mt. Lady (forma gigante)
+  "tam-059", // Pessoa
+  "tam-060", // Estátua do Gundam
+  "tam-157", // Mt. Lady
 ]);
 
 /** Nomes comuns: no meio da frase, com a inicial minúscula */
 export const COMMON: ReadonlySet<string> = new Set([
   ...["tam-058", "tam-059", "tam-060"],
   ...["tam-102", "tam-104", "tam-106", "tam-107", "tam-109", "tam-110", "tam-111", "tam-112"],
-  ...["tam-117", "tam-118", "tam-119", "tam-120", "tam-121", "tam-122", "tam-128"],
+  // 14, A1 (QA 22/12): o Cessna 172 é nome próprio e saiu daqui; o tiranossauro (era "T. rex Sue") entrou, como os outros bichos
+  ...["tam-117", "tam-118", "tam-119", "tam-120", "tam-121", "tam-128", "tam-152"],
   ...["tam-135", "tam-136", "tam-137", "tam-139"],
   // vida real, 07/12 (noite): gato, avestruz e ônibus de dois andares
   ...["tam-150", "tam-151", "tam-153"],
@@ -64,7 +63,6 @@ export const PLURAL: Readonly<Record<string, string>> = {
   "tam-027": "Lancelots",
   "tam-028": "Evangelions Unidade 01",
   "tam-029": "Valkyries",
-  "tam-030": "Valkyries",
   "tam-031": "Wailords",
   "tam-032": "Onix",
   "tam-033": "Rayquazas",
@@ -81,8 +79,8 @@ export const PLURAL: Readonly<Record<string, string>> = {
   "tam-044": "Lucarios",
   "tam-045": "Pikachus",
   "tam-053": "Cristos Redentores",
-  "tam-058": "ônibus de 12 m",
-  "tam-059": "pessoas de 1,70 m",
+  "tam-058": "ônibus urbanos",
+  "tam-059": "pessoas",
   "tam-102": "bolas de futebol",
   "tam-104": "garrafas de vinho",
   "tam-106": "geladeiras",
@@ -90,9 +88,9 @@ export const PLURAL: Readonly<Record<string, string>> = {
   "tam-109": "pinguins",
   "tam-111": "pianos",
   "tam-112": "caixas d'água",
-  "tam-115": "carros populares",
+  "tam-115": "carros",
   "tam-116": "Kombis",
-  "tam-117": "caminhões leves",
+  "tam-117": "caminhões",
   "tam-121": "girafas",
   // Z9 (07/12): o Fusca e o tubarão são comprimento, e o pastor-alemão é no ombro: não empilham
   "tam-130": "Squirtles",
@@ -100,14 +98,14 @@ export const PLURAL: Readonly<Record<string, string>> = {
   "tam-132": "Dragonairs",
   "tam-133": "Steelix",
   "tam-134": "Milotics",
-  "tam-136": "rodas de bicicleta de 26 polegadas",
+  "tam-136": "rodas de bicicleta",
   "tam-137": "traves de futebol",
   "tam-140": "Torres de Pisa",
   "tam-141": "Obeliscos do Ibirapuera",
   "tam-143": "Ryuks",
   "tam-145": "Kaijus No. 9",
   "tam-146": "Kaijus No. 10",
-  "tam-150": "gatos domésticos",
+  "tam-150": "gatos",
   "tam-151": "avestruzes",
   "tam-153": "ônibus de dois andares",
   // personagens de 09/12 (specs/tamanho/11, D2)
@@ -117,7 +115,7 @@ export const PLURAL: Readonly<Record<string, string>> = {
   "tam-158": "Gyomeis",
 };
 
-/** Nomes curtos, como no meio da frase: no celular, nas pílulas e nos botões, e na pergunta que não coube em 2 linhas (specs/tamanho/08) */
+/** Nomes curtos, como no meio da frase: no celular, nas pílulas e nos botões, e na pergunta que não coube em 2 linhas (specs/tamanho/08). Só os mais curtos que o nome (14, A1: depois dos nomes novos, quem ficou igual saiu daqui) */
 export const SHORT: Readonly<Record<string, string>> = {
   "tam-009": "Levi",
   "tam-011": "Luffy",
@@ -128,29 +126,14 @@ export const SHORT: Readonly<Record<string, string>> = {
   "tam-022": "Exia",
   "tam-028": "Eva 01",
   "tam-052": "Empire State",
-  "tam-055": "Big Ben",
-  "tam-058": "ônibus de 12 m",
-  "tam-059": "pessoa de 1,70 m",
-  "tam-106": "geladeira",
+  "tam-058": "ônibus",
   "tam-109": "pinguim",
-  "tam-112": "caixa d'água",
-  "tam-114": "São Bernardo",
   "tam-118": "elefante",
   "tam-120": "jubarte",
-  "tam-122": "Cessna 172",
-  "tam-123": "Estátua da Liberdade",
-  "tam-135": "pastor-alemão",
   "tam-136": "roda",
-  "tam-139": "tubarão-branco",
   "tam-141": "Obelisco",
-  "tam-145": "Kaiju No. 9",
-  "tam-146": "Kaiju No. 10",
-  "tam-150": "gato",
-  "tam-152": "T. rex Sue",
-  "tam-153": "ônibus Routemaster",
-  "tam-154": "Farol da Barra",
+  "tam-153": "ônibus de 2 andares",
   "tam-155": "Gon",
-  "tam-157": "Mt. Lady",
   "tam-158": "Gyomei",
 };
 export const SHORT_PLURAL: Readonly<Record<string, string>> = {
@@ -159,12 +142,10 @@ export const SHORT_PLURAL: Readonly<Record<string, string>> = {
   "tam-021": "Barbatos",
   "tam-022": "Exias",
   "tam-028": "Evas 01",
-  "tam-059": "pessoas",
   "tam-136": "rodas",
   "tam-141": "Obeliscos",
   "tam-145": "Kaijus No. 9",
   "tam-146": "Kaijus No. 10",
-  "tam-150": "gatos",
   "tam-153": "ônibus",
 };
 
@@ -180,3 +161,16 @@ export const KIND: Readonly<Record<string, string>> = {
   "tam-140": "Torre",
   "tam-154": "Farol",
 };
+
+/*
+ * O que o nome dizia antes da spec 14 (seção A, nomes sem detalhes) e o jogo ainda usa. Fica por id porque o nome agora é só o
+ * nome: "Cavalo" (era "(no ombro)"), "Girafa" (era "(máximo)"), "Pessoa" (era "de 1,70 m").
+ */
+/** Medidos no ombro: a linha da medida diz "no ombro" */
+export const SHOULDER: ReadonlySet<string> = new Set(["tam-110", "tam-114", "tam-118", "tam-135"]);
+/** Tamanho máximo da espécie: "comprimento máximo" */
+export const MAXIMUM: ReadonlySet<string> = new Set(["tam-120", "tam-121", "tam-128", "tam-139"]);
+/** Referências de tamanho conhecido (pessoa, ônibus urbano, roda de bicicleta): só referência, nunca alvo */
+/** Medida sem o pedestal (14, C1 revisto: tam-123 ficou só "Estátua da Liberdade"; a de 93 m, tam-054, saiu) */
+export const NO_BASE: ReadonlySet<string> = new Set(["tam-123"]);
+export const SIZED_REFERENCE: ReadonlySet<string> = new Set(["tam-058", "tam-059", "tam-136"]);
